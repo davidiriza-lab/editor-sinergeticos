@@ -8,7 +8,7 @@ Vas a instalar un editor de video en la compu de una persona que **no es técnic
 |---|---|---|
 | Equipo | Chip Apple: `uname -m` da `arm64` | 64 bits (Intel o AMD) |
 | Sistema | macOS 13 o más nuevo: `sw_vers -productVersion` | Windows 10 u 11 |
-| Disco | 8 GB libres | 8 GB libres |
+| Disco | 6 GB libres | 6 GB libres |
 | Navegador | Chrome; si falta, el instalador baja uno propio | Chrome o Edge (Edge ya viene) |
 
 Si no cumple (Mac con Intel, Windows de 32 bits), dilo claro y detente. En Windows **no** hace falta Ubuntu ni WSL.
@@ -38,9 +38,11 @@ Desde la carpeta del editor:
 - **Mac:** `sh instalar.sh`
 - **Windows:** `powershell -ExecutionPolicy Bypass -File instalar.ps1`
 
-Tarda de 5 a 15 minutos y baja cerca de 3 GB (la mitad es el modelo que transcribe la voz). Córrelo **en segundo plano** y avísale a la persona que puede seguir usando su compu. Hace 7 pasos y cada uno termina con ✓. Si se corta el internet, córrelo otra vez: sigue donde se quedó. Si un paso marca ✗, lee el mensaje: dice qué hacer.
+Tarda de 5 a 10 minutos y baja cerca de 1 GB (la mitad es el modelo ligero que transcribe la voz). Córrelo **en segundo plano** y avísale a la persona que puede seguir usando su compu. Hace 7 pasos y cada uno termina con ✓. Si se corta el internet, córrelo otra vez: sigue donde se quedó. Si un paso marca ✗, lee el mensaje: dice qué hacer.
 
-## 4. Datos de la persona
+## 4. Configura: sus datos y la voz
+
+### Sus datos
 
 Pregúntale **en un solo mensaje**, con palabras simples, y con sus respuestas crea `config/kit.json`:
 
@@ -64,6 +66,17 @@ Pregúntale **en un solo mensaje**, con palabras simples, y con sus respuestas c
 - `musica`: una carpeta o un archivo con canciones que tenga derecho a usar. Vacío = usa la carpeta `musica/` del editor; si no hay canciones, el video sale sin música.
 - `piel`: déjalo así. Es el filtro aprobado (muy sutil).
 
+### La voz completa (se ofrece, no se impone)
+
+El editor ya quedó listo para trabajar: trae un modelo ligero que pasa la voz a texto. Existe uno más completo que pesa **1.6 GB** y hace que el texto salga más exacto (nombres propios, gente que habla rápido o con ruido de fondo). Ofréceselo a la persona en este momento, con palabras simples y diciéndole cuánto pesa. Por ejemplo:
+
+> «Tu editor ya está listo para usarse. Si quieres, puedo bajar además la versión completa de la voz a texto: pesa 1.6 GB y hace que el texto de tus videos salga más exacto. Si es tu primera vez, te recomiendo probar primero con un video y bajarla después si te gusta cómo queda. ¿La bajo ahora o lo dejamos para después?»
+
+- **No la presentes como obligatoria ni como requisito:** el editor trabaja sin ella.
+- **Si es su primera vez, recomiéndale probar primero** con un video y decidir después.
+- Si dice que sí: `sh instalar.sh voz-completa` en Mac, `powershell -ExecutionPolicy Bypass -File instalar.ps1 voz-completa` en Windows, en segundo plano. Desde ese momento el editor la usa solo.
+- Si dice que no o que después: sigue con el paso 5. Puede pedirla cuando quiera («baja la voz completa»).
+
 ## 5. Prueba
 
 - **Mac:** `sh instalar.sh verificar`
@@ -77,6 +90,7 @@ El instalador ya dejó la skill `editor-sinergeticos` en `~/.claude/skills/`, co
 
 - que ya quedó instalado y dónde está la carpeta;
 - cómo se usa: «Edita este video con el Editor Sinergéticos» y la ruta (o arrastrar el video al chat);
-- que si quiere música, ponga sus canciones en la carpeta `musica/` del editor.
+- que si quiere música, ponga sus canciones en la carpeta `musica/` del editor;
+- si no bajó la voz completa, que puede pedirla cuando quiera.
 
 Para editar, lee `CLAUDE.md` y `guia/GUIA.md` completa.

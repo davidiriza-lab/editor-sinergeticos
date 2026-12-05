@@ -15,18 +15,21 @@ y sigue sus instrucciones al pie de la letra.
 
 Si te pasaron la carpeta en un zip, descomprímela y dile a Claude: `Lee INSTALAR.md de la carpeta <ruta> y síguelo al pie de la letra`.
 
-Claude revisa tu compu, baja el editor, lo instala y arma un video de prueba para confirmar que todo funciona. Tarda de 5 a 15 minutos, casi todo en descargas (cerca de 3 GB). Todo queda dentro de la carpeta del editor: no pide contraseña de administrador ni instala programas en tu sistema.
+Claude revisa tu compu, baja el editor, lo instala y arma un video de prueba para confirmar que todo funciona. Tarda de 5 a 10 minutos, casi todo en descargas (cerca de 1 GB). Todo queda dentro de la carpeta del editor: no pide contraseña de administrador ni instala programas en tu sistema.
 
 ## Qué necesitas
 
 - **Mac con chip Apple** (M1 o más nuevo, macOS 13 o más nuevo) **o Windows 10/11 de 64 bits**.
 - **Claude** (la app de escritorio o Claude Code) con tu cuenta.
 - **Google Chrome.** En Windows también sirve Microsoft Edge, que ya viene instalado. En Mac, si no lo tienes, el instalador baja uno propio.
-- **8 GB libres** en el disco e internet para la instalación.
+- **6 GB libres** en el disco e internet para la instalación.
 
 No necesitas Ubuntu, programas de modelado 3D ni bajar paquetes de referencias: las animaciones 3D son código que ya viene en el editor.
 
-Opcional: canciones que tengas derecho a usar, en la carpeta `musica/`. Sin canciones, el video sale con tu voz y efectos de sonido (los efectos se generan al instalar).
+Opcional, cuando tú quieras:
+
+- **Canciones** que tengas derecho a usar, en la carpeta `musica/`. Sin canciones, el video sale con tu voz y efectos de sonido (los efectos se generan al instalar).
+- **La voz a texto completa** (1.6 GB). El editor trae una versión ligera con la que ya puedes editar; la completa escribe mejor los nombres y entiende mejor a quien habla rápido. Claude te la ofrece al configurar y puedes pedirla después: «baja la voz completa». Si es tu primera vez, prueba primero con un video.
 
 ## Cómo se usa
 
@@ -69,7 +72,7 @@ Un reel de un minuto tarda unos 2 a 3 minutos en una Mac con chip Apple; en Wind
 - **Windows dice que la carpeta tiene acentos o «ñ»:** mueve el editor a una ruta simple, como `C:\editor-sinergeticos`, y repite el instalador.
 - **Un antivirus bloquea `ffmpeg.exe` o `node.exe`:** permite la carpeta del editor y repite el instalador.
 - **El video se ve lavado o gris:** viene en HDR (iPhone o DJI). El editor lo convierte solo al cortar; si lo cortaste por fuera, pásale el original.
-- **Un nombre sale mal escrito en el texto:** dile a Claude cómo se escribe; lo anota para que no vuelva a pasar.
+- **Un nombre sale mal escrito en el texto:** dile a Claude cómo se escribe; lo anota para que no vuelva a pasar. Si el texto trae muchos errores, pídele «baja la voz completa».
 - **La compu va lenta:** el editor trabaja con prioridad baja y hace un proceso pesado a la vez. Cierra otros programas pesados y usa menos animaciones 3D.
 - **Actualizar:** pídele a Claude «actualiza el Editor Sinergéticos». No toca tus proyectos, tu música ni tus datos.
 

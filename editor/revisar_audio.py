@@ -16,6 +16,7 @@ import numpy as np
 P = os.path.abspath(sys.argv[1]); J = lambda f: os.path.join(P, f)
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KIT = json.load(open(os.path.join(RAIZ, "config", "kit.json"))) if os.path.exists(os.path.join(RAIZ, "config", "kit.json")) else {}
+sys.path.insert(0, os.path.join(RAIZ, "plataforma")); from voz import modelo as modelo_voz   # ligero o completo, según lo instalado
 M = json.load(open(J("metodo.json"))); W = json.load(open(J("voz/palabras.json"))); mapa = json.load(open(J("corte/mapa.json")))["piezas"]
 FIN = json.load(open(J("entrega.json")))["video"]
 norm = lambda s: re.sub(r"[^a-z0-9ñ]", "", "".join(c for c in unicodedata.normalize("NFD", s.lower()) if unicodedata.category(c) != "Mn"))
@@ -28,7 +29,7 @@ TMP = tempfile.mkdtemp(); errores, avisos = [], []
 
 def oir(wav):
     import mlx_whisper
-    r = mlx_whisper.transcribe(wav, path_or_hf_repo=os.environ.get("WHISPER_MODELO", "mlx-community/whisper-large-v3-turbo"), language=KIT.get("idioma", "es"),
+    r = mlx_whisper.transcribe(wav, path_or_hf_repo=modelo_voz(), language=KIT.get("idioma", "es"),
                                condition_on_previous_text=False, initial_prompt=nombres)
     txt = r["text"]
     for mal, bien in CAMBIA.items(): txt = re.sub(rf"\b{re.escape(mal)}\b", bien, txt, flags=re.I)

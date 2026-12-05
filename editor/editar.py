@@ -36,6 +36,7 @@ except (AttributeError, OSError, ValueError):
         import ctypes; ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), 0x4000)
     except Exception: pass
 PY = sys.executable
+sys.path.insert(0, os.path.join(RAIZ, "plataforma")); from voz import modelo as modelo_voz   # ligero o completo, según lo instalado
 KIT = json.load(open(os.path.join(RAIZ, "config", "kit.json"))) if os.path.exists(os.path.join(RAIZ, "config", "kit.json")) else {}
 HB = os.path.join(RAIZ, "herramientas")   # ffmpeg, Node y la ruta del navegador que dejó el instalador (igual en Mac y en Windows)
 os.environ["PATH"] = os.pathsep.join([os.path.join(HB, "bin"), os.path.join(HB, "node", "bin"), os.path.join(HB, "node"), os.path.dirname(PY), os.environ.get("PATH", "")])
@@ -76,7 +77,7 @@ def norm(t):
 
 def whisper(wav, prompt=None):
     import mlx_whisper  # en Windows/Linux es el reemplazo de plataforma/ (faster-whisper con la misma interfaz)
-    return mlx_whisper.transcribe(wav, path_or_hf_repo=os.environ.get("WHISPER_MODELO", "mlx-community/whisper-large-v3-turbo"),
+    return mlx_whisper.transcribe(wav, path_or_hf_repo=modelo_voz(),
                                   language=KIT.get("idioma", "es"), word_timestamps=True, condition_on_previous_text=False, initial_prompt=prompt)
 
 

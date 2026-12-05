@@ -1,8 +1,8 @@
 """Whisper para Windows y Linux con la MISMA interfaz que mlx_whisper (que solo existe en Mac con chip Apple).
 
 El sistema llama `mlx_whisper.transcribe(...)`; en Windows/Linux este módulo responde igual usando faster-whisper
-(mismo modelo large-v3-turbo; con tarjeta NVIDIA usa la GPU, si no, el procesador).
-Lo conecta el instalador al entorno de Python (.venv). Modelo: WHISPER_MODELO (por defecto large-v3-turbo).
+(los mismos modelos: «small» el ligero y «large-v3-turbo» el completo; con tarjeta NVIDIA usa la GPU, si no, el procesador).
+Lo conecta el instalador al entorno de Python (.venv). Qué modelo toca lo decide plataforma/voz.py.
 """
 import os
 
@@ -11,10 +11,10 @@ _cache = {}
 
 
 def _nombre(repo):
-    r = (repo or os.environ.get("WHISPER_MODELO") or "large-v3-turbo").lower()
+    r = (repo or os.environ.get("WHISPER_MODELO") or "small").lower()
     for k in ("large-v3-turbo", "turbo", "large-v3", "large-v2", "medium", "small", "base", "tiny"):
         if k in r: return "large-v3-turbo" if k == "turbo" else k
-    return "large-v3-turbo"
+    return "small"
 
 
 def _modelo(repo):

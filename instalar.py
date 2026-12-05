@@ -1,11 +1,12 @@
 """Instalador del Editor Sinergéticos: el mismo para Mac (chip Apple) y Windows 10/11. Todo queda DENTRO de esta carpeta
 (herramientas/ y .venv/): no pide contraseña de administrador ni instala programas en el sistema.
 
-No se corre directo. Se lanza con:   Mac:      ./instalar.sh [verificar]
-                                     Windows:  powershell -ExecutionPolicy Bypass -File instalar.ps1 [verificar]
-  (sin nada)    instala lo que falte; se puede repetir si se cortó el internet
+No se corre directo. Se lanza con:   Mac:      ./instalar.sh [verificar | voz-completa]
+                                     Windows:  powershell -ExecutionPolicy Bypass -File instalar.ps1 [verificar | voz-completa]
+  (sin nada)    instala lo que falte, con el modelo de voz LIGERO (≈480 MB); se puede repetir si se cortó el internet
   verificar     revisa la instalación y arma el video de prueba (proyectos/demo)
-  --sin-modelo  no baja ahora el modelo de voz (≈1.6 GB): se baja solo la primera vez que transcribas
+  voz-completa  baja el modelo de voz COMPLETO (≈1.6 GB, opcional) y deja al editor usándolo
+  --sin-modelo  no baja ahora ningún modelo de voz: el ligero se baja solo la primera vez que transcribas
 """
 import os, sys, json, re, shutil, platform, subprocess, tarfile, zipfile, urllib.request
 
@@ -90,6 +91,35 @@ def revisa_equipo():
     if libre < 6: aviso(f"Quedan {libre:.0f} GB libres en el disco: se recomiendan 8 o más.")
 
 
+VOZ = os.path.join(HB, "voz.txt")   # «ligero» o «completo»: lo lee plataforma/voz.py para saber con cuál transcribir
+PESO = {False: "≈480 MB", True: "≈1.6 GB"}
+
+
+def voz_elegida():
+    try: return "completo" if open(VOZ, encoding="utf-8").read().strip() == "completo" else "ligero"
+    except OSError: return "ligero"
+
+
+def baja_voz(completa):
+    """Baja el modelo de voz a texto (Whisper) y anota cuál usa el editor. El ligero basta para editar; el completo escribe mejor."""
+    nombre = "completo" if completa else "ligero"
+    print(f"   bajando el modelo de voz {nombre} ({PESO[completa]}, solo la primera vez)…", flush=True)
+    if MAC: cod = f"from huggingface_hub import snapshot_download as d; d('mlx-community/whisper-{'large-v3-turbo' if completa else 'small-mlx'}')"
+    else: cod = f"from faster_whisper import WhisperModel as W; W('{'large-v3-turbo' if completa else 'small'}', device='cpu', compute_type='int8')"
+    r = sale([PYV, "-c", cod])
+    if r.returncode:
+        aviso("no se pudo bajar ahora (revisa el internet)" + ("; el editor sigue con el modelo ligero" if completa else "; se baja solo la primera vez que transcribas"))
+        return False
+    open(VOZ, "w", encoding="utf-8").write(nombre + "\n"); ok(f"modelo de voz {nombre} listo")
+    return True
+
+
+def voz_completa():
+    if not os.path.exists(PYV): alto("primero instala el editor (corre el instalador sin nada)")
+    if baja_voz(True): print("\n\033[32mListo.\033[0m Desde ahora el editor transcribe con el modelo completo.")
+    else: sys.exit(1)
+
+
 def instala():
     revisa_equipo()
     D = os.path.join(HB, "descargas"); os.makedirs(D, exist_ok=True)
@@ -144,11 +174,7 @@ def instala():
     if r.returncode: alto("los paquetes de Python no cargan:\n" + r.stderr[-1200:])
     ok("paquetes de Python listos")
     if "--sin-modelo" in ARGS: aviso("el modelo de voz se baja la primera vez que transcribas")
-    else:
-        print("   bajando el modelo de voz (≈1.6 GB, solo la primera vez)…", flush=True)
-        r = sale([PYV, "-c", "from huggingface_hub import snapshot_download as d; d('mlx-community/whisper-large-v3-turbo')" if MAC else
-                  "from faster_whisper import WhisperModel as W; W('large-v3-turbo', device='cpu', compute_type='int8')"])
-        ok("modelo de voz listo") if not r.returncode else aviso("no se pudo bajar ahora; se baja solo la primera vez que transcribas")
+    else: baja_voz(completa=voz_elegida() == "completo")   # la primera vez, el ligero; el completo es opcional (voz-completa)
 
     paso("4/7 Navegador para armar el video")
     c = navegador()
@@ -192,6 +218,7 @@ def verifica():
     c = navegador(); chk("Navegador", bool(c), "instala Google Chrome y repite el instalador")
     prueba = "import mlx_whisper, cv2, numpy" + ("" if MAC else "; import sys; sys.path.insert(0, 'plataforma'); import comun, rapidocr_onnxruntime; comun.Persona(False); comun.Caras()")
     chk("Python, voz a texto y visión", os.path.exists(PYV) and sale([PYV, "-c", prueba]).returncode == 0)
+    print(f"  modelo de voz: {voz_elegida()}" + ("" if voz_elegida() == "completo" else "  (el completo es opcional: ≈1.6 GB, se baja con «voz-completa»)"), flush=True)
     chk("Motor de render", os.path.isdir(os.path.join("motor", "node_modules", "puppeteer-core")))
     chk("Efectos de sonido", os.path.exists(os.path.join("estilo-cine", "sfx", "whoosh_rapido.mp3")))
     chk("Tus datos", os.path.exists(os.path.join("config", "kit.json")), "Claude: crea config/kit.json (INSTALAR.md, paso 4)")
@@ -205,4 +232,4 @@ def verifica():
 
 if __name__ == "__main__":
     if not os.path.exists(UV): alto("lanza el instalador con ./instalar.sh (Mac) o instalar.ps1 (Windows): ellos preparan lo necesario")
-    verifica() if "verificar" in ARGS else instala()
+    verifica() if "verificar" in ARGS else voz_completa() if "voz-completa" in ARGS else instala()

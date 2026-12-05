@@ -15,7 +15,8 @@ if not args: sys.exit(__doc__)
 proy = args[0]
 src = args[1] if len(args) > 1 and not args[1].startswith('--') else os.path.join(proy, 'corte', 'cam.mov')
 prompt = args[args.index('--prompt') + 1] if '--prompt' in args else None
-MODELO = os.environ.get('WHISPER_MODELO', 'mlx-community/whisper-large-v3-turbo')
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'plataforma')); from voz import modelo as modelo_voz
+MODELO = modelo_voz()   # ligero o completo, según lo instalado
 
 wav = os.path.join(tempfile.mkdtemp(), 'a.wav')
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', src, '-vn', '-ac', '1', '-ar', '16000', wav], check=True)

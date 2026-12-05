@@ -47,8 +47,9 @@ def wav_tramo(src, a, b, ruta, colchon=.25):
 
 def transcribir(ruta, palabras=False, vocabulario=""):
     """Whisper mlx. vocabulario = nombres propios que Whisper escribe mal (proyecto.json -> "vocabulario")."""
-    import mlx_whisper
-    return mlx_whisper.transcribe(ruta, path_or_hf_repo="mlx-community/whisper-large-v3-turbo", language="es",
+    import mlx_whisper, sys
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "plataforma")); from voz import modelo as modelo_voz
+    return mlx_whisper.transcribe(ruta, path_or_hf_repo=modelo_voz(), language="es",
                                   condition_on_previous_text=False, word_timestamps=palabras, initial_prompt=vocabulario or None)
 
 
