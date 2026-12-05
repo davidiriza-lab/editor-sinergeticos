@@ -1,0 +1,13 @@
+# Python 3.12. Lo instala el instalador dentro de .venv (no toca el Python del sistema).
+numpy>=1.26
+# Mac con chip Apple: la voz a texto corre en el chip (mlx) y la visión es Vision de Apple (plataforma/mac)
+mlx-whisper>=0.4; sys_platform == "darwin"
+opencv-python-headless>=4.10,<5; sys_platform == "darwin"
+# Windows y Linux: faster-whisper con la misma interfaz (plataforma/python) y visión en Python (plataforma/*.py)
+faster-whisper>=1.1; sys_platform != "darwin"
+mediapipe>=0.10.14; sys_platform != "darwin"
+rapidocr_onnxruntime>=1.2; sys_platform != "darwin"
+# mediapipe y rapidocr traen su propia copia de OpenCV: todas en 4.x (la 5 ya no trae los detectores Haar que usa tomas.py)
+opencv-contrib-python<5; sys_platform != "darwin"
+opencv-python<5; sys_platform != "darwin"
+opencv-python-headless<5; sys_platform != "darwin"

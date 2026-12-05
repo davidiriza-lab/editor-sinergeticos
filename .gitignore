@@ -1,0 +1,20 @@
+# lo que deja el instalador
+.venv/
+herramientas/
+motor/node_modules/
+estilo-cine/sfx/
+plataforma/modelos/
+# lo de cada persona
+config/
+proyectos/*
+!proyectos/demo/
+proyectos/demo/salida/
+musica/*
+!musica/LEEME.txt
+# bitácoras y basura
+STATE.md
+SESIONES.md
+__pycache__/
+*.pyc
+.DS_Store
+dist/

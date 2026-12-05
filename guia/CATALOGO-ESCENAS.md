@@ -1,0 +1,92 @@
+# Catálogo de escenas y animaciones
+
+Generado leyendo el motor (`estilo-cine/cine.js`). En `escenas.json` cada escena es un objeto: `{"visual": "<nombre>", "tema": "claro|oscuro", "trans": "whip|glitch|flash|zoom|drop|pan", "grupos": […], …}` más los campos de la escena o de las capas que quieras sobre ella. Los tiempos (`en`, `fin`, `escribe`…) son **segundos del video final**; sácalos de `voz/palabras.txt`.
+
+## 1. Escenas (`visual`)
+
+| `visual` | Qué es | Campos que lee |
+|---|---|---|
+| `fluido` | Un solo mundo 3D con cámara que nunca se detiene, física de caída/rebote y desenfoque de movimiento (torres, contador, etiquetas). | `fluido` |
+| `logos` | Logos de redes/herramientas que aparecen (Instagram, TikTok, YouTube…) y se acomodan; opcional `link` y notificación. | `grupoIni`, `items`, `link`, `logo`, `notif`, `tins` |
+| `silueta` | Silueta de la persona que nadie ve («y nadie te ve»); imagen de apoyo `hf`. | `hf` |
+| `ojo` | Ojo gigante («no es el algoritmo»); imagen de apoyo `hf`. | `hf` |
+| `telefonos` | Varios teléfonos con feed idéntico («igual que otros mil») y uno que se resalta («lo distinto detiene el dedo»). | `hf`, `parte`, `resaltar` |
+| `moneda` | Moneda 3D que gira («…vende»). | `hf` |
+| `persona` | La persona a cámara con su fondo real y el texto palabra por palabra. Base de casi todo el video; admite las capas de la sección 2. | `cta`, `fondo`, `ventanas` |
+| `prompt` | Barra de prompt de una IA escribiéndose. | — |
+| `tripie` | Cámara en tripié («todo el contenido que tú grabas»). | — |
+| `laptop` | Laptop con una pantalla (`img` + 4 esquinas) («puede quedar listo para publicar en menos de un día»). | `checks`, `img` |
+| `censurados` | Íconos de programas con el logo pixelado que se desintegran (`desintegrar`). | `desintegrar` |
+| `guion` | Hoja de guion escrita por IA con un sello ✗. | `sello` |
+| `clip` | Clip de otra persona: tarjeta + fondo desenfocado + credencial. Usa el recorte exacto que dio la persona. | `clip` |
+| `contador` | Contador 0 → 100 %. | `lleno` |
+| `tarjetas` | Tres tarjetas que se encienden una por una (p. ej. guiones / videos / publica). | `tarjetas` |
+| `chat` | Chat con una IA: prompt genérico → «no puedo». | `chat` |
+| `herramienta` | Presentación de una herramienta: fondo oscuro, chispas naranjas y su ícono brillando (`logo`, `nombre`, `num`). | `herramienta` |
+| `vscode` | Editor de código con Claude Code en la terminal. | `vscode` |
+| `napkin` | Napkin: un texto que se convierte en diagrama. | `napkin` |
+| `interfaz` | Interfaz emulada de una herramienta a pantalla completa (ver sección 3). | `ui` |
+| `icono3d` | Ícono 3D de una herramienta: el bloque sube, se enciende en naranja y gira poquito. | `icono3d` |
+| `redesIA` | Celular con el feed al centro (redes) y, unidos con líneas de luz, la IA, la pauta y la automatización. | `red` |
+| `toma` | TOMA DE APOYO (b-roll del evento): video a pantalla completa con zoom lento; el texto va encima con velo. Campos: `toma: {id, ini, modo, cx, region, zoom}` (ver «Modo testimonio» en la guía). | `toma` |
+| `celularIA` | CELULAR LIMPIO (sin rastrear la mano): un teléfono estable al centro, con el chat de IA corriendo en su pantalla al ritmo de la voz; de fondo, la persona desenfocada y oscura (se sigue sintiendo que es ella). escena = { visual:'celularIA', tema:'oscuro', tel:{ | `tel` |
+
+## 2. Capas que se ponen ENCIMA de una escena `persona` (o de cualquier escena)
+
+Se escriben dentro de la escena: `{"visual": "persona", "chips": {…}, "grupos": […]}`. Varias capas a la vez están bien si no se tapan entre sí.
+
+| Capa | Formato | Para qué |
+|---|---|---|
+| `pixel` | `{ en, fin, lineas:["CLAUDE","CODE"], y? }` | LETRERO PIXELEADO "CLAUDE CODE" (como el banner de la terminal) |
+| `chips` | `{ items:[{en, icono, texto}], junta, fin, y? }` | CHIPS CON PALOMITA (uno por palabra: efectos, imágenes, música…), se juntan al final |
+| `crono` | `{ en, fin, texto }` | CRONÓMETRO "< 1 hora" (panel blanco abajo) |
+| `sello` | `{ logo, en, fin, texto, x, y }   (x, y en fracción del lienzo)` | LOGO DE CLAUDE + SELLO ROJO ("SIN TRABAJO") |
+| `cuenta` | `{ en, dura, fin, de, a, x, y, tam }` | NÚMERO QUE CUENTA (p. ej. 0 → 100%) |
+| `apps` | `{ en, tacha, fin, x, y }` | PROGRAMAS DE EDICIÓN PIXELEADOS QUE SE TACHAN Y SE DESINTEGRAN |
+| `herramienta` | `{ logo, nombre, num }` | ---------- escena: presentación de una herramienta (fondo oscuro, chispas naranjas, ícono brillando) ---------- |
+| `icono3d` | `{ nombre, logos: [{ n, en }] }` | el bloque sube desde abajo apagado, se enciende en naranja y queda |
+| `lista` | `{ titulo, en, fin, items: [[nombre, logo], ...], paso }` | título amarillo arriba, columna a la derecha |
+| `pregunta` | `{ en, fin, texto, y }` | sticker de "pregunta" de Instagram (barra oscura con ⤵︎ + caja blanca) |
+| `tecleo` | `{ en, lineas: ['chica', 'grande'], vel, fin }` | frase que se escribe letra por letra (sin voz) |
+| `lluvia` | `{ en, fin, logos: [...] }` | ⛔ NO USAR: recorta a la persona para poner algo detrás (el editor lo rechaza). logos que caen detrás de ti |
+| `nb1` | `{ en, fin, preguntas: [t, t, t] }  → video entra a NotebookLM y salen preguntas` | — |
+| `nb2` | `{ en, video, pdf, podcast, fin } → video y PDF entran, sale "Podcast" con onda` | — |
+| `prompt5` | `{ en, fin, texto } → barra de prompt escribiéndose (arriba)` | — |
+| `fondos` | `[{en, tipo}] → tu fondo cambia detrás de ti (recorte con la máscara)` | ⛔ NO USAR: recorta a la persona para poner algo detrás (el editor lo rechaza). |
+| `clones` | `{ en, fin } → dos copias tuyas a los lados con escaneo "AVATAR IA"` | ⛔ NO USAR: recorta a la persona para poner algo detrás (el editor lo rechaza). |
+| `vscode` | `{ escribe, banner, pestanas: [t, t] }` | ---------- escena: editor de código (VS Code) con Claude Code en la terminal ---------- |
+| `napkin` | `{ convierte }` | ---------- escena: Napkin (texto que se convierte en diagrama) ---------- |
+| `invita` | `{ en, fin, flecha?, dia, hora, titulo, sub }` | tarjeta de la clase en vivo arriba + flecha al botón de abajo |
+| `notifs` | `{ impulsar, monto, items:[{en, icono, texto}], cero, fin }` | impulsar publicación → solo likes y "info" → 0 ventas |
+| `orden` | `{ en, tacha, swap, luz2, fin, uno, dos }` | "el anuncio no es el primer paso": las tarjetas cambian de lugar |
+| `embudo` | `{ pasos:[{en, texto, icono}], fin }` | contenido → audiencia → anuncios → ventas |
+| `versus` | `{ en, b, fin, a, bTexto }` | "tu experiencia vale más que saber usar una aplicación" |
+| `hoja` | `{ en, llena, fin }` | hoja en blanco que se llena sola |
+| `icono` | `{ en, fin, logo, nombre }` | ---- presentación de herramienta como capa (no pantalla completa): ícono que salta con destello ---- |
+| `red` | `{ redes, ia, pauta, auto }` | segundos absolutos en que aparece cada parte (cuando la persona la nombra) |
+
+Extras de la escena `persona`: ⛔ `"detras"` (texto detrás de la cabeza) NO se usa: recorta a la persona y el editor lo rechaza · `"foco": [x, y]` y `"empuje": {z, en, fin}` (acercamiento a un punto) · `"ventanas"` · `"cta": {"en": t, "texto": "INFO"}` (comenta PALABRA con notificación de DM) · `"golpe": t` (golpe visual y de sonido) · `"sello"`, `"inicio": t` (la escena arranca en un corte).
+
+## 3. Interfaces de herramientas emuladas (escena `interfaz` a pantalla completa, o capa `ui` sobre la persona)
+
+Cuando la persona **nombra una herramienta**, enséñala emulada en código con interacción (escribir, clic, generar), a pantalla completa, y no pongas `cortes` dentro. `{"visual": "interfaz", "ui": {"tipo": "…", "en": t, "fin": t, …}}`
+
+| `tipo` | Tiempos y campos |
+|---|---|
+| `higgsfield` | `en, fin,escribe, referencia, generar, listos:[t,t,t,t]` |
+| `notebooklm` | `en, fin,youtube, pregunta, respuesta, pdf, audio` |
+| `claudecode` | `en, fin,claude, pedido, respuesta, codex` |
+| `napkin` | `en, fin,selecciona, rayo, diagrama` |
+| `heygen` | `en, fin,sube, creando, listo` |
+| `elevenlabs` | `en, fin,escribe, generar` |
+| `chatia` | `en, fin,negocio, ideas, pide, guion, mensaje1, ideasLista[5], mensaje2, guionTexto[], anuncio` |
+
+## 4. Configuración de todo el video (`cine.json` raíz; `armar.py` la rellena sola salvo lo que pongas en `escenas.json`)
+
+- `cfg.bio` = `{ entra, sale, brillo?, cuenta, nombre, stats:[[n,etiqueta]x3], lineas:[{texto, en, fila, hasta?, link?}] }` — TARJETA DE PERFIL FIJA ARRIBA: la bio de IG se va llenando renglón por renglón
+- `cfg.anillos` = `[{ en, estas, num, cre, fin, de, pct, oro? }]  (tiempos de la voz)` — "¡FELICIDADES!" + ANILLO CON PORCENTAJE (panel abajo, sobre el pecho)
+- `cfg.titular` = `{ lineas:[...], sale, y?, logo? }` — TITULAR ARRIBA DE LA LAPTOP ("100% IA / HECHO POR ✳Claude") — se va cuando arranca el video
+- `cfg.top5` = `{ veces: [[a, b], ...], slots: [{en, logo}] }` — 
+- `cortesFx: false` en `escenas.json` apaga el zoom/efecto en cada corte (menos transiciones).
+- `logos`: mapa `{ "nombre": "ruta/logo.png" }` para las escenas `logos`/`icono3d` (los logos de herramientas están en `estilo-cine/logos/`).
+- Las escenas con imágenes generadas con IA (Higgsfield, **solo imágenes**) van como `"hf"` / `"img"`; nunca videos.
