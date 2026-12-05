@@ -1,4 +1,4 @@
-# Guía para Claude · Cinematic 3D Motion
+# Guía para Claude · Editor Sinergéticos (estilo Cinematic 3D Motion)
 
 > Léela COMPLETA antes de editar un video. Explica qué es este estilo, cómo se hace con el editor automático y todas las reglas
 > aprendidas editando cientos de reels (cada una nació de un error real). Rutas relativas a la carpeta del editor.

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Cinematic 3D Motion · arranque del instalador en Mac (en Windows es instalar.ps1). El trabajo lo hace instalar.py.
+# Editor Sinergéticos · arranque del instalador en Mac (en Windows es instalar.ps1). El trabajo lo hace instalar.py.
 #   ./instalar.sh             instala todo DENTRO de esta carpeta (sin contraseña; se puede repetir)
 #   ./instalar.sh verificar   revisa la instalación y arma el video de prueba
 set -e

@@ -1,4 +1,4 @@
-# Cinematic 3D Motion · arranque del instalador en Windows 10/11 (en Mac es instalar.sh). El trabajo lo hace instalar.py.
+# Editor Sinergéticos · arranque del instalador en Windows 10/11 (en Mac es instalar.sh). El trabajo lo hace instalar.py.
 #   powershell -ExecutionPolicy Bypass -File instalar.ps1             instala todo DENTRO de esta carpeta (sin permisos de administrador)
 #   powershell -ExecutionPolicy Bypass -File instalar.ps1 verificar   revisa la instalación y arma el video de prueba
 $ErrorActionPreference = 'Stop'

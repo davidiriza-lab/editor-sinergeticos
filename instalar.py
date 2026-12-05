@@ -1,4 +1,4 @@
-"""Instalador de Cinematic 3D Motion: el mismo para Mac (chip Apple) y Windows 10/11. Todo queda DENTRO de esta carpeta
+"""Instalador del Editor Sinergéticos: el mismo para Mac (chip Apple) y Windows 10/11. Todo queda DENTRO de esta carpeta
 (herramientas/ y .venv/): no pide contraseña de administrador ni instala programas en el sistema.
 
 No se corre directo. Se lanza con:   Mac:      ./instalar.sh [verificar]
@@ -35,7 +35,7 @@ def baja(url, destino):
     """Descarga con reintento; escribe primero a .parte para no dejar un archivo a medias."""
     for intento in (1, 2, 3):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "cinematic-3d-motion"}), timeout=60) as r, open(destino + ".parte", "wb") as f:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "editor-sinergeticos"}), timeout=60) as r, open(destino + ".parte", "wb") as f:
                 shutil.copyfileobj(r, f, 1 << 20)
             os.replace(destino + ".parte", destino); return destino
         except Exception as e:
@@ -43,7 +43,7 @@ def baja(url, destino):
 
 
 def texto(url):
-    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "cinematic-3d-motion"}), timeout=30) as r: return r.read().decode()
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "editor-sinergeticos"}), timeout=30) as r: return r.read().decode()
 
 
 def saca(archivo, destino, quitar_raiz=False, solo=None):
@@ -84,7 +84,7 @@ def revisa_equipo():
         if int(platform.mac_ver()[0].split(".")[0] or 0) < 13: alto("Hace falta macOS 13 o más nuevo.")
         sale(["xattr", "-dr", "com.apple.quarantine", RAIZ])
     if WIN:
-        if any(ord(ch) > 127 for ch in RAIZ): alto(f"La carpeta del editor tiene acentos o «ñ» ({RAIZ}) y en Windows eso rompe la lectura de imágenes. Muévela a una ruta simple, por ejemplo C:\\Cinematic3D, y repite.")
+        if any(ord(ch) > 127 for ch in RAIZ): alto(f"La carpeta del editor tiene acentos o «ñ» ({RAIZ}) y en Windows eso rompe la lectura de imágenes. Muévela a una ruta simple, por ejemplo C:\\editor-sinergeticos, y repite.")
         if platform.machine().upper() not in ("AMD64", "X86_64"): aviso(f"Procesador {platform.machine()}: el editor está hecho para Windows de 64 bits (Intel o AMD). En otros puede fallar.")
     libre = shutil.disk_usage(RAIZ).free / 1e9
     if libre < 6: aviso(f"Quedan {libre:.0f} GB libres en el disco: se recomiendan 8 o más.")
@@ -127,8 +127,8 @@ def instala():
     ok("motor de render")
 
     paso("3/7 Python y voz a texto (transcribe en tu compu, sin internet)")
-    if not os.path.exists(PYV):
-        r = sale([UV, "venv", "-q", "--python", "3.12", ".venv"])
+    if not os.path.exists(PYV) or sale([PYV, "-c", "pass"]).returncode:   # falta, o la carpeta del editor se movió y el entorno quedó apuntando a la ruta vieja
+        r = sale([UV, "venv", "-q", "--clear", "--python", "3.12", ".venv"])
         if r.returncode: alto("no se pudo crear el entorno de Python:\n" + r.stderr[-800:])
     # mlx-whisper declara PyTorch (≈600 MB) pero solo lo usa para convertir modelos, no para transcribir: no se instala
     sin = os.path.join(HB, "sin.txt"); open(sin, "w", encoding="utf-8").write("torch\n")
@@ -171,9 +171,11 @@ def instala():
     ok("estilo-cine/sfx") if not r.returncode else alto("no se pudieron generar los efectos:\n" + r.stderr[-600:])
 
     paso("7/7 Skill de Claude (para que cualquier conversación nueva sepa editar)")
-    sk = os.path.join(os.environ.get("SKILLS_DIR") or os.path.join(os.path.expanduser("~"), ".claude", "skills"), "cinematic-3d-motion"); os.makedirs(sk, exist_ok=True)
+    skills = os.environ.get("SKILLS_DIR") or os.path.join(os.path.expanduser("~"), ".claude", "skills")
+    sk = os.path.join(skills, "editor-sinergeticos"); os.makedirs(sk, exist_ok=True)
     nota = f"\n> Carpeta del editor: `{RAIZ}` (las rutas de esta skill son relativas a esa carpeta). Python del editor: `{PYV}`.\n"
     open(os.path.join(sk, "SKILL.md"), "w", encoding="utf-8").write(open(os.path.join("skill", "SKILL.md"), encoding="utf-8").read() + nota); ok("skill en " + sk)
+    if os.path.isdir(os.path.join(skills, "cinematic-3d-motion")): aviso("también existe la skill anterior (cinematic-3d-motion, del paquete viejo): conviene borrarla para que no choquen")
     shutil.rmtree(D, ignore_errors=True)   # las descargas ya se descomprimieron
     ok("config/kit.json") if os.path.exists(os.path.join("config", "kit.json")) else aviso("falta config/kit.json: Claude, créalo con los datos de la persona (INSTALAR.md, paso 4)")
     print("\n\033[32mListo.\033[0m Sigue con la prueba:  " + ("powershell -ExecutionPolicy Bypass -File instalar.ps1 verificar" if WIN else "./instalar.sh verificar"))

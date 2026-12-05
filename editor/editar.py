@@ -1,4 +1,4 @@
-"""Cinematic 3D Motion · editor automático: video de una persona hablando a cámara → reel vertical 1080x1920 con piel
+"""Editor Sinergéticos (estilo Cinematic 3D Motion) · editor automático: video de una persona hablando a cámara → reel vertical 1080x1920 con piel
 suave, subtítulos palabra por palabra, animaciones, música bajo la voz y revisión cuadro por cuadro.
 
 Uso (desde la raíz del sistema):  .venv/bin/python editor/editar.py <paso> ...
@@ -490,7 +490,7 @@ def revisores(nombre, rangos=None):
     claves.update(rutas)
     for k, (rol, archivos, lista) in ROLES.items():
         a = "\n".join(f"- `{claves[x]}`" for x in archivos if claves.get(x) and os.path.exists(claves[x]))
-        open(os.path.join(D, k + ".md"), "w").write(f"# {rol}\n\nEres el **{rol}** de un video que Claude acaba de editar con Cinematic 3D Motion. Trabajas solo y de forma independiente: nadie te dijo qué piensa el editor del video, "
+        open(os.path.join(D, k + ".md"), "w").write(f"# {rol}\n\nEres el **{rol}** de un video que Claude acaba de editar con el Editor Sinergéticos. Trabajas solo y de forma independiente: nadie te dijo qué piensa el editor del video, "
             f"y tu trabajo es encontrar lo que se le escapó.\n\n## Evidencia (lee TODO esto; las imágenes ábrelas y míralas de verdad)\n{a}\n\n## Qué revisas\n" + "\n".join(f"{i + 1}. {x}" for i, x in enumerate(lista)) + FORMATO + "\n")
     open(os.path.join(D, "00-COMO-USARLOS.md"), "w").write("# Cómo usar los 3 revisores\n\n1. Lanza **cada archivo `01`, `02` y `03` como un subagente independiente** (herramienta Agent: «general-purpose»), todos al mismo tiempo, con este prompt: "
         "`Lee y sigue TODAS las instrucciones de <ruta del archivo>.` No les cuentes lo que opinas del video ni qué arreglaste: su valor es que miren sin sesgo. Si no puedes lanzar subagentes, haz tú cada revisión en una pasada separada, en este orden, "

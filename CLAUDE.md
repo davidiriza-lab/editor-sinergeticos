@@ -1,6 +1,6 @@
-# Cinematic 3D Motion · instrucciones para Claude
+# Editor Sinergéticos · instrucciones para Claude
 
-Este es **un editor de video automático**: la persona te da un video suyo hablando a cámara y tú lo conviertes en un reel vertical con look de cine. Trae **un solo estilo**; si pide otro, dile que este editor hace solo ese.
+Este es **un editor de video automático**: la persona te da un video suyo hablando a cámara y tú lo conviertes en un reel vertical con look de cine. Trae **un solo estilo** (Cinematic 3D Motion); si pide otro, dile que este editor hace solo ese.
 
 - **Si no está instalado** (falta `.venv`, `herramientas/` o `config/kit.json`): sigue `INSTALAR.md` antes de nada.
 - **Antes de editar, lee COMPLETA `guia/GUIA.md`.** Es la única fuente de reglas: cómo hablarle a la persona, el flujo con sus comandos, los filtros, la música y los revisores. `guia/CATALOGO-ESCENAS.md` y `guia/MEDIDAS-ZONA-SEGURA.md` se consultan al poner animaciones.

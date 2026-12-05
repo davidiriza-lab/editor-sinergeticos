@@ -1,15 +1,15 @@
-# Cinematic 3D Motion
+# Editor Sinergéticos
 
 Pásale a Claude un video tuyo hablando a cámara y te regresa el reel vertical con look de cine, ya editado.
 
-Es el sistema de edición de Saúl Martínez para Claude: encuentra tus mejores tomas, te enseña el plan y, cuando dices que sí, corta, pone el texto palabra por palabra, mete animaciones hechas con código (logos 3D, teléfonos, chats, tarjetas, números que suben), mezcla la música por debajo de tu voz y revisa el resultado cuadro por cuadro antes de entregarlo. Todo corre en tu compu: tus videos no se suben a ningún lado.
+Es el sistema de edición de Saúl Martínez para Claude, con su estilo Cinematic 3D Motion: encuentra tus mejores tomas, te enseña el plan y, cuando dices que sí, corta, pone el texto palabra por palabra, mete animaciones hechas con código (logos 3D, teléfonos, chats, tarjetas, números que suben), mezcla la música por debajo de tu voz y revisa el resultado cuadro por cuadro antes de entregarlo. Todo corre en tu compu: tus videos no se suben a ningún lado.
 
 Funciona igual en **Mac** y en **Windows**.
 
 ## Instalar: pega esto en Claude
 
 ```
-Lee https://raw.githubusercontent.com/davidiriza-lab/cinematic-3d-motion/main/INSTALAR.md
+Lee https://raw.githubusercontent.com/davidiriza-lab/editor-sinergeticos/main/INSTALAR.md
 y sigue sus instrucciones al pie de la letra.
 ```
 
@@ -33,7 +33,7 @@ Opcional: canciones que tengas derecho a usar, en la carpeta `musica/`. Sin canc
 Abre Claude y dile qué quieres, con la ruta de tu video:
 
 ```
-Edita este video con Cinematic 3D Motion: /ruta/al/video.mp4
+Edita este video con el Editor Sinergéticos: /ruta/al/video.mp4
 Edita mi testimonio: /ruta/video.mov · tomas del evento en /ruta/carpeta · máximo 60 segundos
 Cámbiale la palabra del final a "QUIERO" y corrige el segundo 12
 ```
@@ -64,14 +64,14 @@ Un reel de un minuto tarda unos 2 a 3 minutos en una Mac con chip Apple; en Wind
 
 ## Si algo falla
 
-- **Primero:** pídele a Claude «verifica la instalación de Cinematic 3D Motion». Corre `./instalar.sh verificar` (Mac) o `powershell -ExecutionPolicy Bypass -File instalar.ps1 verificar` (Windows); cada ✗ trae a la derecha cómo arreglarlo.
+- **Primero:** pídele a Claude «verifica la instalación del Editor Sinergéticos». Corre `./instalar.sh verificar` (Mac) o `powershell -ExecutionPolicy Bypass -File instalar.ps1 verificar` (Windows); cada ✗ trae a la derecha cómo arreglarlo.
 - **Se cortó el internet a media instalación:** vuelve a correr el instalador; sigue donde se quedó.
-- **Windows dice que la carpeta tiene acentos o «ñ»:** mueve el editor a una ruta simple, como `C:\cinematic-3d-motion`, y repite el instalador.
+- **Windows dice que la carpeta tiene acentos o «ñ»:** mueve el editor a una ruta simple, como `C:\editor-sinergeticos`, y repite el instalador.
 - **Un antivirus bloquea `ffmpeg.exe` o `node.exe`:** permite la carpeta del editor y repite el instalador.
 - **El video se ve lavado o gris:** viene en HDR (iPhone o DJI). El editor lo convierte solo al cortar; si lo cortaste por fuera, pásale el original.
 - **Un nombre sale mal escrito en el texto:** dile a Claude cómo se escribe; lo anota para que no vuelva a pasar.
 - **La compu va lenta:** el editor trabaja con prioridad baja y hace un proceso pesado a la vez. Cierra otros programas pesados y usa menos animaciones 3D.
-- **Actualizar:** pídele a Claude «actualiza Cinematic 3D Motion». No toca tus proyectos, tu música ni tus datos.
+- **Actualizar:** pídele a Claude «actualiza el Editor Sinergéticos». No toca tus proyectos, tu música ni tus datos.
 
 ## Guía completa
 
@@ -79,4 +79,4 @@ Un reel de un minuto tarda unos 2 a 3 minutos en una Mac con chip Apple; en Wind
 
 ## Licencia
 
-Sistema de Saúl Martínez. Uso personal o de tu propio negocio; los videos que hagas son tuyos. Detalle en [`LICENCIA.md`](LICENCIA.md).
+Sistema de Saúl Martínez. Gratis para uso personal o de tu propio negocio; los videos que hagas son tuyos. No se vende. Detalle en [`LICENCIA.md`](LICENCIA.md).

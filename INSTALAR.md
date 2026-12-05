@@ -1,4 +1,4 @@
-# Instalar Cinematic 3D Motion · instrucciones para Claude
+# Instalar el Editor Sinergéticos · instrucciones para Claude
 
 Vas a instalar un editor de video en la compu de una persona que **no es técnica**. Háblale simple («estoy bajando las herramientas, son unos minutos»), avísale antes de cada ventana de permiso («te va a salir una ventana, elige Permitir») y no le pidas que abra la Terminal ni que edite archivos. Todo se instala **dentro de la carpeta del editor**: no hace falta contraseña de administrador.
 
@@ -19,14 +19,14 @@ Si la persona ya tiene la carpeta (le pasaron un zip y lo descomprimió; adentro
 
 **Mac**
 ```
-mkdir -p ~/cinematic-3d-motion && curl -L https://github.com/davidiriza-lab/cinematic-3d-motion/archive/refs/heads/main.tar.gz | tar -xz --strip-components 1 -C ~/cinematic-3d-motion
+mkdir -p ~/editor-sinergeticos && curl -L https://github.com/davidiriza-lab/editor-sinergeticos/archive/refs/heads/main.tar.gz | tar -xz --strip-components 1 -C ~/editor-sinergeticos
 ```
 
-**Windows** (PowerShell). Si la carpeta de usuario tiene acentos, «ñ» u otros símbolos, usa `C:\cinematic-3d-motion` en vez de `$env:USERPROFILE\cinematic-3d-motion`.
+**Windows** (PowerShell). Si la carpeta de usuario tiene acentos, «ñ» u otros símbolos, usa `C:\editor-sinergeticos` en vez de `$env:USERPROFILE\editor-sinergeticos`.
 ```
-$d = "$env:USERPROFILE\cinematic-3d-motion"; New-Item -ItemType Directory -Force $d | Out-Null
-curl.exe -L https://github.com/davidiriza-lab/cinematic-3d-motion/archive/refs/heads/main.tar.gz -o "$env:TEMP\c3dm.tar.gz"
-tar -xzf "$env:TEMP\c3dm.tar.gz" --strip-components 1 -C $d
+$d = "$env:USERPROFILE\editor-sinergeticos"; New-Item -ItemType Directory -Force $d | Out-Null
+curl.exe -L https://github.com/davidiriza-lab/editor-sinergeticos/archive/refs/heads/main.tar.gz -o "$env:TEMP\editor-sinergeticos.tar.gz"
+tar -xzf "$env:TEMP\editor-sinergeticos.tar.gz" --strip-components 1 -C $d
 ```
 
 Para **actualizar** se corre lo mismo encima: no toca `config/`, `proyectos/` ni `musica/`. Después repite el paso 3.
@@ -73,10 +73,10 @@ Revisa cada pieza y arma el video de prueba (`proyectos/demo/salida/cine_codigo.
 
 ## 6. Cierra
 
-El instalador ya dejó la skill `cinematic-3d-motion` en `~/.claude/skills/`, con la ruta del editor: cualquier conversación nueva sabe editar. Dile a la persona, en dos líneas:
+El instalador ya dejó la skill `editor-sinergeticos` en `~/.claude/skills/`, con la ruta del editor: cualquier conversación nueva sabe editar. Si avisó que existe la skill anterior (`cinematic-3d-motion`, del paquete viejo), pregúntale a la persona si la borras para que no choquen. Dile a la persona, en dos líneas:
 
 - que ya quedó instalado y dónde está la carpeta;
-- cómo se usa: «Edita este video con Cinematic 3D Motion» y la ruta (o arrastrar el video al chat);
+- cómo se usa: «Edita este video con el Editor Sinergéticos» y la ruta (o arrastrar el video al chat);
 - que si quiere música, ponga sus canciones en la carpeta `musica/` del editor.
 
 Para editar, lee `CLAUDE.md` y `guia/GUIA.md` completa.
