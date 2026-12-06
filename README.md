@@ -10,7 +10,7 @@ Funciona igual en **Mac** y en **Windows**.
 
 ![El mismo video editado en los seis aspectos: Cine, Editorial, Cálido, Impacto, Color y Técnico](guia/estilos-demo.webp)
 
-<sub>El mismo video de 8 segundos editado en los seis aspectos: cambian la letra, la palabra clave, los fondos y los pantallazos de color. La persona está generada con IA.</sub>
+<sub>El mismo video de 8 segundos editado en los seis aspectos: cambian la letra, la palabra clave, las piezas, los fondos y los pantallazos de color. La persona está generada con IA.</sub>
 
 Cada aspecto es una letra, una paleta y una manera de resaltar la palabra clave. **Cine** es el original (Cinematic 3D Motion); **Editorial** se ve como revista, **Cálido** es cercano, **Impacto** pega con mayúsculas, **Color** usa el color de tu marca y **Técnico** es para herramientas y tutoriales. No tienes que elegir de una lista: Claude te propone uno según de qué hablas y, si quieres, te enseña **tu propio video** en los seis para que escojas viendo. Si tienes un color de marca, dáselo y lo usa.
 

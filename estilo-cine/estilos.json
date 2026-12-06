@@ -1,5 +1,5 @@
 {
- "_nota": "Aspectos del video (guia/ESTILOS.md explica cuándo usar cada uno). Se elige con \"estilo\" en escenas.json o en config/kit.json; \"acento\" (un color #rrggbb) cambia el color de la palabra clave. Todo lo que falte en un aspecto se toma de «cine». titulo = línea grande, chico = línea chica (-), acento = palabra clave (^). esp = espacio entre letras en fracción del tamaño.",
+ "_nota": "Aspectos del video (guia/ESTILOS.md explica cuándo usar cada uno). Se elige con \"estilo\" en escenas.json o en config/kit.json; \"acento\" (un color #rrggbb) cambia el color de la palabra clave. Todo lo que falte en un aspecto se toma de «cine». titulo = línea grande, chico = línea chica (-), acento = palabra clave (^), pieza = letra de las piezas propias (chips, tarjetas, números…; si falta, usan la de titulo). esp = espacio entre letras en fracción del tamaño.",
  "cine": {
   "nombre": "Cine",
   "titulo": {
@@ -82,7 +82,12 @@
   "rgb": 0.5,
   "motas": false,
   "quemaduras": false,
-  "vineta": 0.75
+  "vineta": 0.75,
+  "pieza": {
+   "familia": "\"Instrument Serif\", Georgia, serif",
+   "peso": 400,
+   "escala": 1.1
+  }
  },
  "calido": {
   "nombre": "Cálido",
@@ -173,7 +178,14 @@
   "rgb": 1.2,
   "motas": false,
   "quemaduras": false,
-  "vineta": 0.7
+  "vineta": 0.7,
+  "pieza": {
+   "familia": "\"Barlow Condensed\", \"Arial Narrow\", sans-serif",
+   "peso": 900,
+   "cursiva": true,
+   "mayus": true,
+   "escala": 1.15
+  }
  },
  "color": {
   "nombre": "Color",
@@ -254,6 +266,11 @@
   "rgb": 0.3,
   "motas": false,
   "quemaduras": false,
-  "vineta": 0.6
+  "vineta": 0.6,
+  "pieza": {
+   "familia": "Menlo, Consolas, \"Courier New\", monospace",
+   "peso": 600,
+   "escala": 0.84
+  }
  }
 }

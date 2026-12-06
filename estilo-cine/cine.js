@@ -31,6 +31,13 @@ const tono = (c, k) => '#' + rgbDe(c).map(x => Math.round(k > 0 ? x + (255 - x) 
 const rgba = (c, a) => `rgba(${rgbDe(c).join(',')},${a})`;
 const sobre = c => lum(c) > .55 ? '#101010' : '#ffffff';  // tinta que se lee encima de un color
 const legible = (c, tema) => { for (let k = 0; k < 8 && (tema === 'claro' ? lum(c) > .42 : lum(c) < .5); k++) c = tono(c, tema === 'claro' ? -.12 : .12); return c; };  // un color de marca muy oscuro (o muy claro) se acerca lo justo para leerse
+// PIEZAS PROPIAS (chips, tarjetas, listas, números, cierre): siguen la letra y el color del aspecto. En `cine` devuelven lo de siempre.
+let PZ = null, PA = null;  // letra y color de acento de las piezas (null = los originales de cada pieza)
+const pf = (peso, tam) => PZ ? `${PZ.cursiva ? 'italic ' : ''}${PZ.peso ?? peso} ${(tam * (PZ.escala ?? 1)).toFixed(1)}px ${PZ.familia || FONT}` : `${peso} ${tam}px ${FONT}`;
+const pm = s => PZ && PZ.mayus ? String(s).toUpperCase() : s;
+const pa = o => PA || o;                               // acento como relleno
+const pat = o => PA ? legible(PA, 'oscuro') : o;       // acento como letra encima de la persona
+const pcabe = (peso, tam, txt, max) => { g.font = pf(peso, tam); if (PZ) { const w = g.measureText(txt).width; if (w > max) g.font = pf(peso, tam * max / w); } };  // la letra del aspecto puede ser más ancha: se encoge lo justo
 // zona segura de Instagram Reels medida en un iPhone (ver zona_segura.json)
 const ZS = HORIZ ? { arriba: 60, abajo: H - 60, derecha: W - 360, botonesDesde: H, lado: 100 } : { arriba: 270, abajo: 1530, derecha: 890, botonesDesde: 700, lado: 50 };
 const TS = HORIZ ? .95 : 1;  // escala del texto
@@ -746,6 +753,9 @@ async function aplicaEstilo(S) {
   EST.acento = mix(B.grande, { ...(S.titulo || {}), ...(S.acento || {}) });
   const usa = [...new Set([EST.chico, EST.grande, EST.acento].filter(e => e.familia).map(e => fnt(e, 40)))];
   await Promise.all(usa.map(f => document.fonts.load(f, 'Áñ¿a')));  // las fuentes del aspecto, antes de medir el texto
+  PZ = S.pieza || (S.titulo && S.titulo.familia ? S.titulo : null);
+  PA = S.acentoColor || ST.acento.color.toLowerCase() !== '#f0c35a' ? ST.acento.color : null;
+  if (PZ && PZ.familia) await document.fonts.load(pf(700, 40), 'Áñ¿a');
 }
 const esBarra = ln => ln.estilo === 'resalte' || (ln.estilo === 'acento' && ST.acento.modo === 'barra');
 function layout() {
@@ -1543,7 +1553,7 @@ async function renderContador(s, t, lt) {
   g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 34; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.stroke();
   g.shadowColor = 'rgba(217,119,87,.8)'; g.shadowBlur = 40; g.strokeStyle = '#d97757';
   g.beginPath(); g.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p); g.stroke(); g.shadowColor = 'transparent';
-  g.fillStyle = '#f4f4f4'; g.font = `700 220px ${FONT}`; g.letterSpacing = '-10px'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#f4f4f4'; g.font = pf(700, 220); g.letterSpacing = '-10px'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(`${Math.round(p * 100)}%`, cx, cy + 6); g.letterSpacing = '0px';
   // logo de Claude
   if (!_claudeP) { const txt = await (await fetch('logos/claude.svg')).text(); _claudeP = new Path2D(txt.match(/ d="([^"]+)"/)[1]); }
@@ -1614,7 +1624,7 @@ function renderTarjetas(s, t, lt) {
     const y = y0 + i * (h + gap) + (1 - kp) * 60;
     g.save(); g.globalAlpha = kp * .9; g.setLineDash([18, 14]); g.strokeStyle = 'rgba(30,30,30,.35)'; g.lineWidth = 4;
     g.beginPath(); g.roundRect(x, y, w, h, 30); g.stroke(); g.setLineDash([]);
-    g.fillStyle = 'rgba(30,30,30,.35)'; g.font = `700 54px ${FONT}`; g.textBaseline = 'middle'; g.fillText(c.icono + '  ' + c.titulo, x + 40, y + 62);
+    g.fillStyle = 'rgba(30,30,30,.35)'; g.font = pf(700, 54); g.textBaseline = 'middle'; g.fillText(c.icono + '  ' + pm(c.titulo), x + 40, y + 62);
     g.restore();
   });
   T.forEach((c, i) => {
@@ -1623,7 +1633,7 @@ function renderTarjetas(s, t, lt) {
     g.save(); g.globalAlpha = k;
     g.shadowColor = 'rgba(0,0,0,.22)'; g.shadowBlur = 40; g.shadowOffsetY = 16;
     g.fillStyle = '#141416'; g.beginPath(); g.roundRect(x, y, w, h, 30); g.fill(); g.shadowColor = 'transparent';
-    g.font = `700 54px ${FONT}`; g.textBaseline = 'middle'; g.fillStyle = '#f2f2f2'; g.fillText(c.icono + '  ' + c.titulo, x + 40, y + 62);
+    g.font = pf(700, 54); g.textBaseline = 'middle'; g.fillStyle = '#f2f2f2'; g.fillText(c.icono + '  ' + pm(c.titulo), x + 40, y + 62);
     const ax = x + 40, ay = y + 115, aw = w - 190, ah = 105; // mini animación
     if (c.tipo === 'guion') {
       g.fillStyle = '#26262a'; g.beginPath(); g.roundRect(ax, ay, aw, ah, 14); g.fill();
@@ -1641,7 +1651,7 @@ function renderTarjetas(s, t, lt) {
       g.fillStyle = ig; g.beginPath(); g.roundRect(ax + 20, ay + 18, 70, 70, 18); g.fill();
       g.fillStyle = '#3a3a40'; g.beginPath(); g.roundRect(ax + 110, ay + 46, aw - 140, 16, 8); g.fill();
       g.fillStyle = p < 1 ? '#3d7bf5' : '#22c55e'; g.beginPath(); g.roundRect(ax + 110, ay + 46, (aw - 140) * Math.max(.05, p), 16, 8); g.fill();
-      g.fillStyle = '#d0d0d0'; g.font = `600 26px ${FONT}`; g.fillText(p < 1 ? 'Publicando…' : 'Publicado ✓', ax + 110, ay + 84);
+      g.fillStyle = '#d0d0d0'; g.font = pf(600, 26); g.fillText(p < 1 ? 'Publicando…' : 'Publicado ✓', ax + 110, ay + 84);
     }
     g.restore();
     const kc = clamp((t - (c.listo ?? c.en + .55)) / .3); if (kc > 0) check(x + w - 80, y + h / 2, 46, kc);
@@ -1872,8 +1882,8 @@ function chipsLista(s, t) {
   const kj = eInOut(clamp((t - C.junta) / .45)), kOut = eInOut(clamp((t - C.fin) / .25));
   C.items.forEach((it, i) => {
     const k = eOut4(clamp((t - it.en + .05) / .35)); if (k <= 0) return;
-    g.save(); g.font = `600 46px ${FONT}`;
-    const tw = g.measureText(it.texto).width, w = tw + 200, h = 92;
+    g.save(); g.font = pf(600, 46);
+    const tw = g.measureText(pm(it.texto)).width, w = tw + 200, h = 92;
     const lado = i % 2 ? 1 : -1, xb = C.alterna === false ? cx - w / 2 : cx + lado * 120 - w / 2;
     const yy = y0 + i * paso, xj = lerp(xb, cx - w / 2, kj), yj = lerp(yy, y0 + (n - 1) * paso / 2, kj);
     const x = xj + (1 - k) * lado * 160, y = yj;
@@ -1882,7 +1892,7 @@ function chipsLista(s, t) {
     g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 34; g.shadowOffsetY = 10;
     g.fillStyle = 'rgba(251,251,253,.95)'; g.beginPath(); g.roundRect(x, y, w, h, 46); g.fill(); g.shadowColor = 'transparent';
     g.font = `400 46px "Apple Color Emoji", ${FONT}`; g.textBaseline = 'middle'; g.fillText(it.icono, x + 30, y + h / 2 + 2);
-    g.fillStyle = '#111'; g.font = `600 46px ${FONT}`; g.fillText(it.texto, x + 96, y + h / 2 + 2);
+    g.fillStyle = '#111'; g.font = pf(600, 46); g.fillText(pm(it.texto), x + 96, y + h / 2 + 2);
     check(x + w - 48, y + h / 2, 24, clamp((t - it.en - .15) / .3));
     g.restore();
   });
@@ -1903,13 +1913,13 @@ function cronometro(s, t) {
   const cx = px0 + 112, cy = py + ph / 2, r = 66, kr = eInOut(clamp((t - C.en) / 1.1)) * .97;
   g.lineCap = 'round'; g.strokeStyle = 'rgba(0,0,0,.08)'; g.lineWidth = 12; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke();
   g.strokeStyle = '#111'; g.beginPath(); g.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * kr); g.stroke();
-  g.save(); g.translate(cx, cy); g.rotate(Math.PI * 2 * kr); g.strokeStyle = '#d97757'; g.lineWidth = 7; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -r * .7); g.stroke(); g.restore();
+  g.save(); g.translate(cx, cy); g.rotate(Math.PI * 2 * kr); g.strokeStyle = pa('#d97757'); g.lineWidth = 7; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -r * .7); g.stroke(); g.restore();
   g.fillStyle = '#111'; g.beginPath(); g.arc(cx, cy, 7, 0, 7); g.fill();
   const seg = Math.floor(kr / .97 * 3540), mm = String(Math.floor(seg / 60)).padStart(2, '0'), ss = String(seg % 60).padStart(2, '0');
   g.textBaseline = 'alphabetic'; g.fillStyle = '#111'; g.font = `700 74px Menlo, monospace`; g.fillText(`${mm}:${ss}`, px0 + 220, py + 98);
   const kt = eOut(clamp((t - C.en - 1.0) / .3));
-  g.globalAlpha = base * kt; g.font = `700 46px ${FONT}`; const tw = g.measureText(C.texto).width;
-  g.fillStyle = '#f3e300'; g.fillRect(px0 + 212, py + 118, (tw + 18) * kt, 56); g.fillStyle = '#111'; g.fillText(C.texto, px0 + 221, py + 162);
+  g.globalAlpha = base * kt; g.font = pf(700, 46); const tw = g.measureText(pm(C.texto)).width;
+  g.fillStyle = ST.resalte; g.fillRect(px0 + 212, py + 118, (tw + 18) * kt, 56); g.fillStyle = PA ? sobre(ST.resalte) : '#111'; g.fillText(pm(C.texto), px0 + 221, py + 162);
   g.restore();
 }
 
@@ -1949,10 +1959,10 @@ function cuentaGrande(s, t) {
   g.save(); g.globalAlpha = a; g.textBaseline = 'alphabetic'; g.textAlign = 'left';
   g.filter = kIn < 1 ? `blur(${((1 - kIn) * 12).toFixed(1)}px)` : 'none';
   g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 40;
-  g.font = `800 ${tam}px ${FONT}`; g.letterSpacing = `${-tam * .05}px`; const nw = g.measureText(String(n)).width;
-  g.font = `300 ${tam * .62}px ${FONT}`; const pw = g.measureText('%').width; const x0 = x - (nw + pw + 10) / 2;
-  g.font = `800 ${tam}px ${FONT}`; g.fillStyle = '#fff'; g.fillText(String(n), x0, y);
-  g.font = `300 ${tam * .62}px ${FONT}`; g.fillStyle = '#f0c35a'; g.fillText('%', x0 + nw + 10, y);
+  g.font = pf(800, tam); g.letterSpacing = `${-tam * .05}px`; const nw = g.measureText(String(n)).width;
+  g.font = pf(300, tam * .62); const pw = g.measureText('%').width; const x0 = x - (nw + pw + 10) / 2;
+  g.font = pf(800, tam); g.fillStyle = '#fff'; g.fillText(String(n), x0, y);
+  g.font = pf(300, tam * .62); g.fillStyle = pat('#f0c35a'); g.fillText('%', x0 + nw + 10, y);
   g.letterSpacing = '0px'; g.restore();
 }
 
@@ -2313,10 +2323,10 @@ function listaHerramientas(s, t) {
   const kt = eOut4(clamp((t - L.en) / .35));
   g.save(); g.globalAlpha = kt * (1 - ko); g.textAlign = 'center'; g.textBaseline = 'alphabetic';
   const ty = (L.y || 330) - (1 - kt) * 60 - ko * 50;
-  g.font = `900 ${L.tam || 82}px ${FONT}`; g.letterSpacing = '-2px';
+  g.font = pf(900, L.tam || 82); g.letterSpacing = '-2px';
   g.filter = kt < 1 ? `blur(${((1 - kt) * 8).toFixed(1)}px)` : 'none';
-  g.lineJoin = 'round'; g.strokeStyle = 'rgba(20,14,0,.9)'; g.lineWidth = 12; g.strokeText(L.titulo, W / 2, ty);
-  g.shadowColor = 'rgba(255,200,0,.55)'; g.shadowBlur = 24; g.fillStyle = '#ffe11a'; g.fillText(L.titulo, W / 2, ty);
+  g.lineJoin = 'round'; g.strokeStyle = 'rgba(20,14,0,.9)'; g.lineWidth = PZ && (PZ.peso ?? 900) < 600 ? 5 : 12; g.strokeText(pm(L.titulo), W / 2, ty);  // una letra delgada no aguanta el contorno grueso
+  g.shadowColor = PA ? rgba(pat(), .55) : 'rgba(255,200,0,.55)'; g.shadowBlur = 24; g.fillStyle = pat('#ffe11a'); g.fillText(pm(L.titulo), W / 2, ty);
   g.letterSpacing = '0px'; g.restore();
   // renglones
   // lado 'der' (default): nombre + ficha pegados a x 888; lado 'izq': ficha en x 48 + nombre a su derecha
@@ -2327,7 +2337,7 @@ function listaHerramientas(s, t) {
     g.save(); g.globalAlpha = k * (1 - ko);
     fichaLogo(n, nombre, xL + dx, y, S);
     const xt = izq ? xL + S + 16 + dx : xL - 16 + dx;
-    g.font = `700 36px ${FONT}`; g.textAlign = izq ? 'left' : 'right'; g.textBaseline = 'middle';
+    g.font = pf(700, 36); g.textAlign = izq ? 'left' : 'right'; g.textBaseline = 'middle';
     g.lineJoin = 'round'; g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 6; g.strokeText(nombre, xt, y + S / 2 + 1);
     g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 10; g.fillStyle = '#fff'; g.fillText(nombre, xt, y + S / 2 + 1);
     g.restore();
@@ -2374,10 +2384,10 @@ function tecleo(s, t) {
   g.fillStyle = vg; g.fillRect(0, y - 200, W, 340);
   K.lineas.forEach((l, j) => {
     const n = Math.max(0, Math.min(l.length, resto)); resto -= l.length + 1; if (n <= 0 && j > 0) return;
-    const txt = l.slice(0, n), grande = j === K.lineas.length - 1;
-    g.font = grande ? `800 70px ${FONT}` : `500 44px ${FONT}`; g.letterSpacing = grande ? '-2px' : '0px';
+    const txt = pm(l.slice(0, n)), grande = j === K.lineas.length - 1;
+    g.font = grande ? pf(800, 70) : pf(500, 44); g.letterSpacing = grande ? '-2px' : '0px';
     const yy = grande ? y + 40 : y - 50;
-    g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = 18; g.fillStyle = grande ? '#ffe11a' : '#fff'; g.fillText(txt, W / 2, yy);
+    g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = 18; g.fillStyle = grande ? pat('#ffe11a') : '#fff'; g.fillText(txt, W / 2, yy);
     const escribiendo = vis.length < total.length && resto < 0 && n < l.length + 1;
     if (escribiendo && Math.floor(t * 3) % 2 === 0) { const w = g.measureText(txt).width; g.fillStyle = '#fff'; g.fillRect(W / 2 + w / 2 + 6, yy - (grande ? 58 : 38), 5, grande ? 66 : 44); }
   });
@@ -2882,25 +2892,25 @@ function invitacion(s, t) {
   const cx = x + 22, cy = y + 20, cw = 136, ch = 136;
   g.fillStyle = '#fff'; g.strokeStyle = 'rgba(0,0,0,.1)'; g.lineWidth = 2; g.beginPath(); g.roundRect(cx, cy, cw, ch, 22); g.fill(); g.stroke();
   g.save(); g.beginPath(); g.roundRect(cx, cy, cw, ch, 22); g.clip(); g.fillStyle = ROJO; g.fillRect(cx, cy, cw, 44); g.restore();
-  g.fillStyle = '#fff'; g.font = `800 26px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(I.dia || 'JUEVES', cx + cw / 2, cy + 23);
-  g.fillStyle = '#111'; g.font = `800 50px ${FONT}`; g.fillText(I.hora || '8 PM', cx + cw / 2, cy + 92);
+  g.fillStyle = '#fff'; pcabe(800, 26, pm(I.dia || 'JUEVES'), cw - 14); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(pm(I.dia || 'JUEVES'), cx + cw / 2, cy + 23);
+  g.fillStyle = '#111'; pcabe(800, 50, pm(I.hora || '8 PM'), cw - 12); g.fillText(pm(I.hora || '8 PM'), cx + cw / 2, cy + 92);
   g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   const vivo = .5 + .5 * Math.sin(t * 6);
   g.fillStyle = ROJO; g.globalAlpha = a * (.55 + .45 * vivo); g.beginPath(); g.arc(x + 196, y + 54, 11, 0, 7); g.fill(); g.globalAlpha = a;
-  g.fillStyle = ROJO; g.font = `800 28px ${FONT}`; g.letterSpacing = '2px'; g.fillText('EN VIVO', x + 218, y + 64); g.letterSpacing = '0px';
-  g.fillStyle = '#111'; g.font = `800 52px ${FONT}`; g.letterSpacing = '-1px'; g.fillText(I.titulo || 'Clase en vivo', x + 182, y + 120); g.letterSpacing = '0px';
-  g.fillStyle = '#555'; g.font = `600 30px ${FONT}`; g.fillText(I.sub || 'Gratis · jueves 8:00 pm', x + 184, y + 158);
+  g.fillStyle = ROJO; g.font = pf(800, 28); g.letterSpacing = '2px'; g.fillText('EN VIVO', x + 218, y + 64); g.letterSpacing = '0px';
+  g.fillStyle = '#111'; pcabe(800, 52, pm(I.titulo || 'Clase en vivo'), w - 206); g.letterSpacing = '-1px'; g.fillText(pm(I.titulo || 'Clase en vivo'), x + 182, y + 120); g.letterSpacing = '0px';
+  g.fillStyle = '#555'; pcabe(600, 30, pm(I.sub || 'Gratis · jueves 8:00 pm'), w - 208); g.fillText(pm(I.sub || 'Gratis · jueves 8:00 pm'), x + 184, y + 158);
   g.restore();
   // flecha al botón de registro (abajo)
   if (I.flecha == null) return;
   const kf = eOut4(clamp((t - I.flecha) / .4)) * (1 - ko); if (kf <= 0) return;
   const pw = 600, ph = 92, px = (ZS.lado + ZS.derecha) / 2 - pw / 2, py = 1420 + (1 - kf) * 50, bote = Math.abs(Math.sin((t - I.flecha) * 5)) * 14;
   g.save(); g.globalAlpha = kf;
-  g.shadowColor = 'rgba(224,38,43,.55)'; g.shadowBlur = 34; g.fillStyle = ROJO; g.beginPath(); g.roundRect(px, py, pw, ph, ph / 2); g.fill(); g.shadowColor = 'transparent';
-  g.fillStyle = '#fff'; g.font = `800 40px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.letterSpacing = '1px';
-  g.fillText(I.boton || 'REGÍSTRATE AQUÍ', px + pw / 2 - 30, py + ph / 2 + 2); g.letterSpacing = '0px';
+  g.shadowColor = PA ? rgba(PA, .55) : 'rgba(224,38,43,.55)'; g.shadowBlur = 34; g.fillStyle = pa(ROJO); g.beginPath(); g.roundRect(px, py, pw, ph, ph / 2); g.fill(); g.shadowColor = 'transparent';
+  g.fillStyle = PA ? sobre(PA) : '#fff'; pcabe(800, 40, pm(I.boton || 'REGÍSTRATE AQUÍ'), pw - 170); g.textAlign = 'center'; g.textBaseline = 'middle'; g.letterSpacing = '1px';
+  g.fillText(pm(I.boton || 'REGÍSTRATE AQUÍ'), px + pw / 2 - 30, py + ph / 2 + 2); g.letterSpacing = '0px';
   const ax = px + pw - 62, ay = py + ph / 2 - 16 + bote * .5;
-  g.strokeStyle = '#fff'; g.lineWidth = 8; g.lineCap = 'round'; g.lineJoin = 'round';
+  g.strokeStyle = PA ? sobre(PA) : '#fff'; g.lineWidth = 8; g.lineCap = 'round'; g.lineJoin = 'round';
   g.beginPath(); g.moveTo(ax, ay - 14); g.lineTo(ax, ay + 22); g.moveTo(ax - 16, ay + 8); g.lineTo(ax, ay + 24); g.lineTo(ax + 16, ay + 8); g.stroke();
   g.restore();
 }
@@ -2952,8 +2962,8 @@ function ordenPasos(s, t) {
     g.save(); g.globalAlpha = k * (1 - ko) * (i === 1 && sw < .5 ? .7 : 1);
     const xx = x + arco + (1 - k) * 120 * lado; tarjetaBlanca(xx, y, w, h, 30);
     g.fillStyle = bien ? '#22c55e' : '#111'; g.beginPath(); g.arc(xx + 72, y + h / 2, 44, 0, 7); g.fill();
-    g.fillStyle = '#fff'; g.font = `800 52px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(num), xx + 72, y + h / 2 + 3);
-    g.fillStyle = '#111'; g.textAlign = 'left'; g.font = `800 60px ${FONT}`; g.letterSpacing = '1px'; g.fillText(txt, xx + 140, y + h / 2 + 4); g.letterSpacing = '0px';
+    g.fillStyle = '#fff'; g.font = pf(800, 52); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(num), xx + 72, y + h / 2 + 3);
+    g.fillStyle = '#111'; g.textAlign = 'left'; pcabe(800, 60, pm(txt), w - 240); g.letterSpacing = '1px'; g.fillText(pm(txt), xx + 140, y + h / 2 + 4); g.letterSpacing = '0px';
     if (i === 0 && O.tacha != null && t > O.tacha && sw < 1) {  // tache rojo sobre "1. ANUNCIO"
       const kx = eOut4(clamp((t - O.tacha) / .3)) * (1 - sw);
       g.strokeStyle = ROJO; g.lineWidth = 12; g.lineCap = 'round'; g.globalAlpha = k * (1 - ko) * kx;
@@ -2974,8 +2984,8 @@ function embudo(s, t) {
     g.save(); g.globalAlpha = k * (1 - ko);
     g.shadowColor = 'rgba(0,0,0,.3)'; g.shadowBlur = 30; g.shadowOffsetY = 10; g.fillStyle = col[i % col.length];
     g.beginPath(); g.moveTo(cx - wt / 2, y); g.lineTo(cx + wt / 2, y); g.lineTo(cx + wb / 2, y + hh); g.lineTo(cx - wb / 2, y + hh); g.closePath(); g.fill(); g.shadowColor = 'transparent';
-    g.fillStyle = i === n - 1 ? '#fff' : '#111'; g.font = `800 50px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(`${p.icono ? p.icono + '  ' : ''}${p.texto}`, cx, y + hh / 2 + 3); g.restore();
+    g.fillStyle = i === n - 1 ? '#fff' : '#111'; const tx = `${p.icono ? p.icono + '  ' : ''}${pm(p.texto)}`; pcabe(800, 50, tx, wb - 30); g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(tx, cx, y + hh / 2 + 3); g.restore();
   });
 }
 // escena.versus = { en, b, fin, a, bTexto } — "tu experiencia vale más que saber usar una aplicación"
@@ -2986,17 +2996,17 @@ function versus(s, t) {
   if (ka > 0) {
     const sc = lerp(.7, 1, ka) * (1 + kb * .08), w = 620, h = 150, x = cx - w / 2, y = BAJO;
     g.save(); g.globalAlpha *= ka; g.translate(cx, y + h / 2); g.scale(sc, sc); g.translate(-cx, -(y + h / 2));
-    g.shadowColor = 'rgba(240,195,90,.75)'; g.shadowBlur = 50; const gr = g.createLinearGradient(x, y, x + w, y + h); gr.addColorStop(0, '#ffe08a'); gr.addColorStop(1, '#f0b43c');
+    g.shadowColor = PA ? rgba(PA, .75) : 'rgba(240,195,90,.75)'; g.shadowBlur = 50; const gr = g.createLinearGradient(x, y, x + w, y + h); gr.addColorStop(0, PA ? tono(PA, .3) : '#ffe08a'); gr.addColorStop(1, pa('#f0b43c'));
     g.fillStyle = gr; g.beginPath(); g.roundRect(x, y, w, h, 36); g.fill(); g.shadowColor = 'transparent';
-    g.fillStyle = '#1a1206'; g.font = `400 64px "Apple Color Emoji", ${FONT}`; g.textBaseline = 'middle'; g.fillText('🏆', x + 34, y + h / 2 + 4);
-    g.font = `800 58px ${FONT}`; g.fillText(V.a || 'Tu experiencia', x + 140, y + h / 2 + 4); g.restore();
+    g.fillStyle = PA ? sobre(PA) : '#1a1206'; g.font = `400 64px "Apple Color Emoji", ${FONT}`; g.textBaseline = 'middle'; g.fillText('🏆', x + 34, y + h / 2 + 4);
+    pcabe(800, 58, pm(V.a || 'Tu experiencia'), w - 170); g.fillText(pm(V.a || 'Tu experiencia'), x + 140, y + h / 2 + 4); g.restore();
   }
   if (kb > 0) {
     const w = 460, h = 100, x = cx - w / 2, y = BAJO + 250 + (1 - kb) * 40;
     g.save(); g.globalAlpha *= kb * .92; tarjetaBlanca(x, y, w, h, 28);
     g.font = `400 46px "Apple Color Emoji", ${FONT}`; g.textBaseline = 'middle'; g.fillText('📱', x + 26, y + h / 2 + 3);
-    g.fillStyle = '#666'; g.font = `600 38px ${FONT}`; g.fillText(V.bTexto || 'Usar una app', x + 96, y + h / 2 + 3); g.restore();
-    g.fillStyle = '#fff'; g.font = `900 64px ${FONT}`; g.textAlign = 'center'; g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 16; g.globalAlpha = (1 - ko) * kb;
+    g.fillStyle = '#666'; pcabe(600, 38, pm(V.bTexto || 'Usar una app'), w - 120); g.fillText(pm(V.bTexto || 'Usar una app'), x + 96, y + h / 2 + 3); g.restore();
+    g.fillStyle = '#fff'; g.font = pf(900, 64); g.textAlign = 'center'; g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 16; g.globalAlpha = (1 - ko) * kb;
     g.fillText('>', cx, BAJO + 222); g.textAlign = 'left';
   }
   g.restore();

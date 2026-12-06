@@ -79,7 +79,7 @@ Los seis aspectos están definidos en `estilo-cine/estilos.json` (no lo edites: 
 
 ## 3. Qué dice en cada frase → animaciones
 
-Las animaciones no dependen del aspecto: son las mismas piezas en los seis. Se eligen por **lo que la persona está diciendo en ese segundo**:
+Las piezas son las mismas en los seis aspectos y se eligen por **lo que la persona está diciendo en ese segundo**. Las piezas propias del editor (`chips`, `lista`, `tarjetas`, `cuenta`, `contador`, `versus`, `orden`, `embudo`, `invita`, `crono`, `tecleo`) toman solas la letra y el color del aspecto. Las que imitan una herramienta real (`interfaz`, chats, celular, comentario de Instagram) se ven como la herramienta, en cualquier aspecto:
 
 | Lo que dice | Pieza |
 |---|---|
@@ -126,6 +126,6 @@ Cada formato era una de tres cosas: un **aspecto** (hoy es uno de los seis), una
 
 ## Cuando piden algo que no está
 
-1. **Otro aspecto** (otra letra, otro fondo, otros colores): crea `config/estilos.json` con el mismo formato que `estilo-cine/estilos.json`, copia ahí **completo** el aspecto más parecido, ponle **otro nombre** y cambia solo lo que pidió. Cópialo entero: lo que falte sale de `cine`, no del que copiaste. Después enséñale `editar.py estilos`, donde ya aparece el suyo.
+1. **Otro aspecto** (otra letra, otro fondo, otros colores): crea `config/estilos.json` con el mismo formato que `estilo-cine/estilos.json`, copia ahí **completo** el aspecto más parecido, ponle **otro nombre** y cambia solo lo que pidió (`titulo`, `chico` y `acento` son la letra del texto; `pieza`, la de las piezas). Cópialo entero: lo que falte sale de `cine`, no del que copiaste. Después enséñale `editar.py estilos`, donde ya aparece el suyo.
 2. **Otra animación:** primero combina piezas del catálogo (`GUIA.md`, regla «Ruta corta para ideas de animación»). Una escena nueva en el motor solo si no hay otra forma, y se lo explicas antes porque tarda.
 3. **Otro tipo de video o una envoltura** (sin persona, pantalla partida, laptop filmada, personajes): di que este editor no lo hace y ofrece lo que la tabla da en su lugar. No imites la envoltura con escenas sueltas: sale peor que un reel a cámara bien hecho.
