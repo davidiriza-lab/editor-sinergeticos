@@ -89,4 +89,4 @@ Un reel de un minuto tarda unos 2 a 3 minutos en una Mac con chip Apple; en Wind
 
 ## Licencia
 
-Sistema de Saúl Martínez. Gratis para uso personal o de tu propio negocio; los videos que hagas son tuyos. No se vende. Detalle en [`LICENCIA.md`](LICENCIA.md).
+Sistema de Saúl Martínez, con licencia MIT: úsalo, modifícalo y compártelo libremente; los videos que hagas son tuyos. Detalle en [`LICENCIA.md`](LICENCIA.md).
