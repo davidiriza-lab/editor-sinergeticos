@@ -94,6 +94,10 @@ hay que repetir uno.
      usa `editar.py ver` para encontrar dónde empieza la última y corta desde ahí.
    - `voz_baja` / `dictado`: otra persona (un director que dicta la línea fuera de cuadro, un invitado). **Nunca** uses esos tramos.
    - `ruido`: no hay palabras (golpe, respiración, silla).
+   - Al final puede venir **PALABRAS GRABADAS MUY BAJAS**: una palabra que casi no se oye (suele ser la última, porque la persona baja la voz o ya va a
+     parar la grabación). **Díselo a la persona en ese momento**, con la palabra y el segundo: si dice «la mezcla la sube sola», pregúntale si lo dejas así
+     o si regraba el final; si dice «conviene regrabar», pídele que regrabe esa frase. Para la próxima: terminar la frase con la misma voz y esperar un
+     segundo antes de tocar el celular.
 3. **Guarda la escaleta aprobada** en `proyectos/<nombre>/ESCALETA.md` (la lee el revisor de contenido). Muestra la **ESCALETA** tal cual y no edites nada hasta que diga "sí". Empieza con: "Esto es lo que voy a hacer con tu video, paso
    a paso. Revísalo y dime si algo está mal antes de que lo arme." Tabla `# · tiempo · qué dice · qué se ve · animación · texto en
    pantalla`, las retomas que se quitan, y una lista de **posibles errores** (palabras que podrían quedar cortadas, música con

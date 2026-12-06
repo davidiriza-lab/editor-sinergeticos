@@ -10,6 +10,7 @@ Uso: .venv/bin/python editor/mezcla.py proyectos/<nombre>
 """
 import sys, os, json, subprocess, shutil, hashlib
 import numpy as np
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "estilo-cine")); from sonda import nivel_palabras
 
 P = os.path.abspath(sys.argv[1]); J = lambda f: os.path.join(P, f)
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -89,14 +90,11 @@ def nivela():
     Devuelve el audio corregido, o None si ninguna palabra lo necesitó. Se apaga con escenas.json › "nivelar": false."""
     v = pcm(J("corte/cam.mov")); h = SR // 100; n = len(v) // h
     if spec.get("nivelar", KIT.get("nivelar", True)) is False or n < 50 or len(W) < 4: return None
-    p = (v[:n * h].mean(axis=1).reshape(-1, h) ** 2).mean(axis=1); e = 10 * np.log10(p + 1e-12)   # nivel cada 10 ms
-    e3 = 10 * np.log10(np.convolve(p, np.ones(3) / 3, "same") + 1e-12); piso = np.percentile(e, 10)
-    tr = [(max(0, int(w["a"] * 100)), min(n, int((W[k + 1]["a"] if k + 1 < len(W) else n / 100) * 100))) for k, w in enumerate(W)]   # cada palabra, hasta que empieza la siguiente
-    niv = np.array([np.percentile(e[i:j], 90) if j - i >= 2 else np.nan for i, j in tr]); ref = np.nanmedian(niv)
+    N = nivel_palabras(v.mean(axis=1), SR, [(w["a"], w["b"]) for w in W]); e3, ref, piso = N["e3"], N["ref"], N["piso"]
     g = np.zeros(n); subidas = []
-    for (i, j), w, nv in zip(tr, W, niv):
-        if j - i >= 2 and ref - nv > 12 and e3[i:j].max() > piso + 12:   # muy baja, pero con sonido de verdad (no un silencio que Whisper tomó por palabra)
-            d = min(12., ref - nv - 5); i = max(0, i - 5)
+    for (i, j), w, falta in zip(N["tramos"], W, N["falta"]):
+        if falta:
+            d = min(12., falta - 5); i = max(0, i - 5)
             cerca = np.max([np.roll(e3, k)[i:j] for k in range(-3, 4)], axis=0)   # el hueco entre sílabas sube menos de la mitad: así no sube el ruido de fondo con la palabra
             g[i:j] = np.maximum(g[i:j], np.minimum(d * np.clip((cerca - piso - 4) / 8, .4, 1), np.maximum(0, ref + 3 - e3[i:j]))); subidas.append(f"«{w['t'].strip(' .,;:!?¿¡')}» +{d:.0f} dB")
     if not subidas: return None

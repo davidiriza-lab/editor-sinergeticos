@@ -179,6 +179,9 @@ def nuevo(video, nombre=None):
         cand.append((round(sc, 1), k))
     ganchos = sorted(cand, reverse=True)[:5]
     json.dump(F, open(os.path.join(P, "crudo.json"), "w"), ensure_ascii=False, indent=1)
+    # 3c) palabras que se grabaron muy bajas (en las frases buenas): avisar AHORA, que todavía se puede regrabar
+    sys.path.insert(0, os.path.join(RAIZ, "estilo-cine")); from sonda import nivel_palabras
+    bajas = [(w, d) for w, d in zip(words, nivel_palabras(x, 16000, [(w["s"], w["e"]) for w in words])["falta"]) if d and any(not f["marcas"] and f["a"] - .3 <= w["s"] <= f["b"] + .3 for f in F)] if len(words) >= 4 else []
     # propuesta de tramos: las frases buenas (la última toma de cada una, sin voces ajenas ni ruidos), unidas si van seguidas
     buenas = [f for f in F if not f["marcas"]]
     tramos = []
@@ -198,6 +201,10 @@ def nuevo(video, nombre=None):
         if ganchos:
             fo.write("\nPOSIBLES GANCHOS (heurística: palabras de resultado/emoción, cifras, volumen; tú decides con el oído y el sentido):\n")
             for sc, k in ganchos: fo.write(f"  #{k:<3} puntaje {sc:>4}  {F[k]['a']:.2f}–{F[k]['b']:.2f}  {F[k]['texto']}\n")
+        if bajas:
+            fo.write("\nPALABRAS GRABADAS MUY BAJAS (casi no se oyen; suele ser la última de la frase, al bajar la voz o alejar el celular). DÍSELO a la persona antes de editar:\n")
+            for w, d in bajas:
+                fo.write(f"  {w['s']:7.2f} s  «{w['w'].strip(' .,;:!?¿¡')}»  {d:.0f} dB bajo lo normal → " + ("la mezcla la sube sola; queda un poco más suave y con más ruido de fondo\n" if d <= 17 else "ni subiéndola queda bien: conviene regrabar esa frase\n"))
     print(open(os.path.join(P, "crudo.txt")).read())
     print(f"✓ proyectos/{nombre}: crudo.txt (frases), metodo.json con {len(tramos)} tramos propuestos, crudo.jpg (encuadre)")
     print("  Siguiente: revisa los tramos (última toma completa de cada frase, nada de voz_baja/dictado/ruido) → editar.py cortar", nombre)

@@ -1,4 +1,4 @@
-"""Lo que el corte, los cuadros y el armado necesitan saber de un video: sus cuadros por segundo y su color.
+"""Lo que el corte, los cuadros, el armado y la mezcla necesitan saber de un video: sus cuadros por segundo, su color y con qué volumen se dijo cada palabra.
 
 Regla: los cuadros por segundo no se escriben a mano. El corte los lee de la cámara (fps_de), los guarda en corte/mapa.json
 y todo lo demás los toma de ahí (fps_corte).
@@ -69,3 +69,21 @@ def filtro_jpg(f):
         zm = {'bt601': '470bg', 'bt709': '709', 'bt2020': '2020_ncl'}[de]
         return f"zscale=min={zm}:rin={'full' if completo else 'limited'}:m=470bg:r=full,format=yuvj420p"
     return f"scale=in_color_matrix={de}:in_range={'full' if completo else 'tv'}:out_color_matrix=bt601:out_range=full:flags=bicubic+accurate_rnd+full_chroma_int"
+
+
+def nivel_palabras(mono, sr, palabras):
+    """Con qué volumen se dijo cada palabra, para encontrar la que quedó muy por debajo del resto (suele ser la última de la frase: la persona
+    baja la voz o aleja el celular; casi no se oye y el video suena a audio cortado).
+
+    mono: audio en una sola pista (−1..1) · palabras: [(inicio, fin)] en segundos. Devuelve e3 (nivel en dB cada 10 ms), ref (nivel normal de
+    una palabra), tramos (cuadros de 10 ms de cada palabra, hasta que empieza la siguiente) y falta (dB que le faltan a cada palabra; 0 si
+    está bien). Solo cuenta la que está más de 12 dB abajo y tiene sonido de verdad (no un silencio que Whisper tomó por palabra)."""
+    import numpy as np
+    h = sr // 100; n = len(mono) // h
+    p = (mono[:n * h].reshape(-1, h) ** 2).mean(axis=1); e = 10 * np.log10(p + 1e-12)
+    e3 = 10 * np.log10(np.convolve(p, np.ones(3) / 3, 'same') + 1e-12); piso = np.percentile(e, 10) if n else 0
+    tr = [(max(0, int(a * 100)), min(n, int(min(palabras[k + 1][0] if k + 1 < len(palabras) else 1e9, b + .3) * 100))) for k, (a, b) in enumerate(palabras)]
+    niv = np.array([np.percentile(e[i:j], 90) if j - i >= 2 else np.nan for i, j in tr])
+    ref = float(np.nanmedian(niv)) if len(niv) and not np.isnan(niv).all() else 0
+    falta = [float(ref - nv) if j - i >= 2 and ref - nv > 12 and e3[i:j].max() > piso + 12 else 0 for (i, j), nv in zip(tr, niv)]
+    return {'e3': e3, 'piso': piso, 'ref': ref, 'tramos': tr, 'falta': falta}
