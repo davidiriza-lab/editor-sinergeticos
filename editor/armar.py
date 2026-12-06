@@ -7,7 +7,7 @@ Uso: .venv/bin/python editor/armar.py proyectos/<nombre>
 - Una escena nunca arranca 0.1–0.3 s antes o después de un corte (se colaría un pedacito de la otra toma): se pega al corte.
 - Nada encima de la cara: los textos van abajo (y 0.76) o arriba (y 0.16–0.2); chips y tarjetas debajo de la barbilla.
 """
-import sys, os, json, glob, re, unicodedata, subprocess, math, shutil
+import sys, os, json, glob, re, unicodedata, subprocess, math, shutil, difflib
 
 P = os.path.abspath(sys.argv[1]); J = lambda f: os.path.join(P, f)
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -38,6 +38,28 @@ for k, e in enumerate(E):
         if gp.get("detras") and not KIT.get("permitir_texto_detras"): bloq.append(f"escena {k} grupo {gi}: «detras» pone texto detrás de la cabeza recortando a la persona (se ve raro): quita `detras` y pon el texto arriba (y 0.16–0.2) o abajo")
 if bloq:
     print("✗ cosas que NO se hacen (el fondo de la persona se queda tal cual):"); print("\n".join("  " + x for x in bloq)); sys.exit(1)
+
+# ---------- 0b. claves que el motor no conoce: un nombre mal escrito ya no se pierde en silencio ----------
+# La lista sale del propio código (motor, render y este archivo): clave nueva en el motor = clave válida aquí, sin esquema aparte.
+_src = "".join(open(os.path.join(RAIZ, f), encoding="utf-8").read() for f in ("estilo-cine/cine.js", "estilo-cine/render.mjs", "editor/armar.py"))
+NOMBRES = set(re.findall(r"[A-Za-z_$\u00C0-\u024F][\w$\u00C0-\u024F]*", _src)); TEXTOS = set(re.findall(r"""['"]([^'"\\\n]{1,40})['"]""", _src))
+RAIZ_OK = {"escenas", "musica", "suave", "dicha"} | set(re.findall(r'spec\.get\("(\w+)"', _src))
+def _parecido(k, de):
+    m = difflib.get_close_matches(k, de, 1, .72); return f" (¿quisiste decir «{m[0]}»?)" if m else ""
+desc = [f"«{k}» no es un campo de escenas.json{_parecido(k, RAIZ_OK)}" for k in spec if k not in RAIZ_OK]
+def _anda(o, ruta):
+    if isinstance(o, list):
+        for i, x in enumerate(o): _anda(x, f"{ruta}[{i}]")
+    elif isinstance(o, dict):
+        for k, v in o.items():
+            if k not in NOMBRES: desc.append(f"{ruta}: el motor no conoce «{k}»{_parecido(k, NOMBRES)}")
+            elif isinstance(v, str) and k in ("visual", "trans", "tema", "textoTema") and v not in TEXTOS: desc.append(f"{ruta}: «{v}» no es una opción de «{k}»{_parecido(v, TEXTOS)}")
+            if k not in ("logos", "imagenes"): _anda(v, f"{ruta} › {k}")
+for k, e in enumerate(E): _anda(e, f"escena {k}")
+if desc:
+    print("✗ escenas.json trae cosas que el editor no reconoce (se habrían ignorado sin avisar). El catálogo está en guia/CATALOGO-ESCENAS.md:"); print("\n".join("  " + x for x in desc[:12]))
+    if len(desc) > 12: print(f"  (+{len(desc) - 12} más)")
+    sys.exit(1)
 
 # ---------- 1. el texto de cada línea contra la voz ----------
 errores, iw = [], 0
@@ -142,6 +164,8 @@ cfg = {
     "cortes": cortes, "cortesFx": spec.get("cortesFx", False), "marcas": {"impacto": -9, "tap": -9}, "sfx_auto": False, "sfx": [],
     "logos": spec.get("logos", {}), "escenas": E,
 }
+for _k in ("suave", "dicha"):   # sin efectos bruscos en las transiciones · la palabra que se dice, en color de acento (del video o de la persona)
+    if spec.get(_k, KIT.get(_k)): cfg[_k] = True
 if ESTILO != "cine": cfg["estilo"] = ESTILO
 if ACENTO: cfg["acento"] = ACENTO
 json.dump(cfg, open(J("cine.json"), "w"), ensure_ascii=False, indent=1)

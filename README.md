@@ -66,7 +66,7 @@ Un reel de un minuto tarda unos 2 a 3 minutos en una Mac con chip Apple; en Wind
 
 | Carpeta | Para qué |
 |---|---|
-| `editor/` | El editor: un comando por paso (`nuevo`, `cortar`, `fotos`, `terminar`, `arreglar`) y las revisiones automáticas |
+| `editor/` | El editor: un comando por paso (`nuevo`, `cortar`, `fotos`, `terminar`, `arreglar`, `limpiar`) y las revisiones automáticas |
 | `estilo-cine/` | El motor que dibuja el video: texto palabra por palabra, 40+ escenas animadas, los seis aspectos (`estilos.json`) y sus fuentes |
 | `guia/` | Lo que Claude lee antes de editar: el flujo, cómo se elige el aspecto, el catálogo de escenas y las medidas de la zona segura |
 | `revision/` | La revisión cuadro por cuadro del video terminado |

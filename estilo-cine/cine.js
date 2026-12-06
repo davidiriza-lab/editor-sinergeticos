@@ -180,6 +180,8 @@ const MARCAS = {
   googlegemini: { body: '#f2f2f4', glyph: '#3d7bf5', ancho: 1.25, emi: .25 },
   anthropic: { body: '#191919', glyph: '#f0e6d8', ancho: 1.3 },
   google: { body: '#f6f6f7', glyph: '#4285f4', ancho: 1.25, emi: .2 },
+  facebook: { body: '#0866ff', glyph: '#ffffff', ancho: 1.5 },
+  whatsapp: { body: '#25d366', glyph: '#ffffff', ancho: 1.35 },
 };
 async function buildLogoCodigo(nombre) {
   const grp = new THREE.Group();
@@ -835,7 +837,7 @@ function dibujaGrupo(gp, t, tema) {
         if (ln.estilo === 'contorno') {
           g.strokeStyle = '#f0c35a'; g.lineWidth = 3; g.shadowColor = 'rgba(255,190,80,.8)'; g.shadowBlur = 24; g.strokeText(p.txt, x, y + r * 10);
         } else {
-          g.fillStyle = barra ? sobre(cBarra) : ln.estilo === 'acento' ? cAc : color;
+          g.fillStyle = barra ? sobre(cBarra) : ln.estilo === 'acento' || (E.dicha && !enAcento && t >= p.a - .04 && t < p.b + .1) ? cAc : color;  // "dicha": la palabra que se está diciendo se pinta del color de acento
           if (barra) { /* sobre la barra no hace falta sombra */ }
           else if (gp.sombra) { g.shadowColor = tema === 'claro' ? 'rgba(236,232,224,.9)' : 'rgba(0,0,0,.85)'; g.shadowBlur = 34; }
           else if (tema !== 'claro') { g.shadowColor = ln.estilo === 'acento' ? rgba(cAc, .35) : 'rgba(255,255,255,.25)'; g.shadowBlur = 18; }
@@ -886,6 +888,7 @@ function efectos(t, tema) {
   if (di > -.02 && di < .5) { const k = 1 - clamp(di / .45); f.flash = Math.max(f.flash, k * .55); f.rgb += k * 22; const s2 = k * .01; f.px += (hash(t * 71) - .5) * s2; f.py += (hash(t * 53) - .5) * s2; f.zoom += k * .04; }
   const dt = t - E.marca.tap;
   if (dt > 0 && dt < .3) { const k = 1 - dt / .3; f.rgb += k * 10; f.zoom += k * .02; }
+  if (E.suave) { f.glitch = 0; f.flash = 0; f.leak = 0; f.dark = 0; f.rgb = Math.min(f.rgb, 6); f.zoomBlur = Math.min(f.zoomBlur, .45); f.dx *= .5; f.dy *= .5; }  // "suave": las transiciones solo barren y enfocan; sin parpadeo, destello ni corte a negro
   return f;
 }
 
@@ -3338,7 +3341,9 @@ window.render = async (t) => {
   if (s.pelicula) pelicula(t);
   tarjetaBio(t); anillos(t); titular(t); letreroPixel(s, t); chipsLista(s, t); cronometro(s, t); selloClaude(s, t); cuentaGrande(s, t); ondaAudio(s, t); appsTachadas(s, t); demoNotebook1(s, t); demoNotebook2(s, t); barraPrompt(s, t); ventanaTop5(t); listaHerramientas(s, t); tecleo(s, t); preguntaIG(s, t);
   invitacion(s, t); notifsFB(s, t); ordenPasos(s, t); embudo(s, t); versus(s, t); hojaBlanco(s, t);
-  for (const gp of s.grupos) if (!(gp.detras && s.visual === 'persona')) dibujaGrupo(gp, t, temaTexto(s));
+  explica(s, t); chipDatos(s, t); tachados(s, t); comparacion(s, t); titulares(s, t); rotulo(s, t);
+  const temaG = enExplica(s, t) ? (explicaClara() ? 'claro' : 'oscuro') : temaTexto(s);   // sobre la infografía, el subtítulo toma la tinta que se lee en ese panel
+  for (const gp of s.grupos) if (!(gp.detras && s.visual === 'persona')) dibujaGrupo(gp, t, temaG);
   iconoHerramienta(s, t); interfaces(s, t);
   if (ST.motas) motas(t, s.tema);
   if (ST.quemaduras) quemaduras(t);
@@ -3354,6 +3359,209 @@ window.render = async (t) => {
   R2.render(postScene, postCam);
   return true;
 };
+
+// =====================================================================
+// PIEZAS PARA EXPLICAR (encima de la persona; todas toman la letra y el color del aspecto)
+//   datos · tachados · comparacion · explica · titulares · rotulo
+// =====================================================================
+const CARBON = '#171b19', MARFIL = '#f4f0e8';
+const acP = () => ST.acento.color;                                     // acento como relleno
+const acT = (tema = 'oscuro') => legible(ST.acento.color, tema);       // acento como letra o trazo
+const cabe = (peso, tam, txt, max) => { g.font = pf(peso, tam); const w = g.measureText(txt).width; if (w > max) g.font = pf(peso, tam * max / w); };  // el texto nunca se sale de su caja
+const letraSobre = claro => { g.fillStyle = claro ? CARBON : '#fff'; g.shadowColor = claro ? 'rgba(244,240,232,.95)' : 'rgba(0,0,0,.8)'; g.shadowBlur = 28; };  // letra suelta sobre la toma: con halo para leerse
+// escena.datos = { en, fin, texto, x?, y? } — chip chico arriba a la izquierda (el dato que sostiene lo que se dice)
+function chipDatos(s, t) {
+  const D = s.datos; if (!D || t < D.en - .05 || t > D.fin + .3) return;
+  const k = eOut4(clamp((t - D.en) / .4)), a = k * (1 - eInOut(clamp((t - D.fin) / .3))); if (a <= 0) return;
+  g.save(); g.globalAlpha = a; g.font = pf(700, 34); g.letterSpacing = '1px';
+  const txt = pm(D.texto), w = g.measureText(txt).width + 88, h = 72, x = (D.x ?? ZS.lado) - (1 - k) * 60, y = D.y ?? ZS.arriba + 6;
+  g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 24; g.shadowOffsetY = 8;
+  g.fillStyle = 'rgba(23,27,25,.9)'; g.beginPath(); g.roundRect(x, y, w, h, 36); g.fill(); g.shadowColor = 'transparent';
+  g.fillStyle = acT(); g.beginPath(); g.arc(x + 32, y + h / 2, 9, 0, 7); g.fill();
+  g.fillStyle = MARFIL; g.textBaseline = 'middle'; g.fillText(txt, x + 56, y + h / 2 + 1); g.restore(); g.letterSpacing = '0px';
+}
+// escena.tachados = { en, fin, estilo?: 'linea'|'sello'|'lista', items:[{t, en, tacha?}], tacha?, y?, paso?, claro? }
+// Frases que entran una por una y se tachan con una raya del color de acento. `tacha` (de la capa) las tacha todas en cascada;
+// `tacha` de un renglón, solo ese. `claro: true` = letra oscura (pared clara). 'lista' las mete en una tarjeta clara.
+function tachados(s, t) {
+  const T = s.tachados; if (!T || t < T.en - .05 || t > T.fin + .35) return;
+  const ko = eInOut(clamp((t - T.fin) / .3)), est = T.estilo || 'linea', cx = (ZS.lado + ZS.derecha) / 2;
+  const kT = (it, i) => { const tt = it.tacha ?? (T.tacha != null ? T.tacha + i * .12 : null); return tt != null ? eOut4(clamp((t - tt) / .26)) : 0; };
+  if (est === 'lista') {
+    const sz = T.tam ?? 56, lh = sz * 1.5, padX = 44, padY = 26, lim = ZS.derecha - ZS.lado - 20 - padX * 2 - 46;
+    g.save(); g.letterSpacing = '0px'; cabe(600, sz, pm(T.items.reduce((a, it) => it.t.length > a.length ? it.t : a, '')), lim);
+    const f = g.font, tw = Math.max(...T.items.map(it => g.measureText(pm(it.t)).width)), w = tw + padX * 2 + 46, x0 = cx - w / 2, y0 = T.y ?? BAJO;
+    const ks = T.items.map(it => eOut4(clamp((t - it.en + .03) / .3))), vis = ks.reduce((a, k) => a + k, 0);
+    if (vis <= 0) { g.restore(); return; }
+    const h = padY * 2 + lh * Math.max(vis, ks[0]);   // la tarjeta crece al entrar cada renglón
+    g.globalAlpha = (1 - ko) * clamp(ks[0] * 1.5); tarjetaBlanca(x0, y0, w, h, 26);
+    g.beginPath(); g.roundRect(x0, y0, w, h, 26); g.clip(); g.font = f;
+    T.items.forEach((it, i) => {
+      const k = ks[i]; if (k <= 0) return; const kt = kT(it, i), y = y0 + padY + lh * (i + .5) + (1 - k) * 18;
+      g.globalAlpha = (1 - ko) * k * (1 - kt * .45);
+      g.fillStyle = acT('claro'); g.beginPath(); g.arc(x0 + padX + 9, y, 8, 0, 7); g.fill();
+      g.fillStyle = '#111'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(pm(it.t), x0 + padX + 40, y + sz * .04);
+      if (kt > 0) { const lw = g.measureText(pm(it.t)).width; g.globalAlpha = (1 - ko) * k; g.strokeStyle = acT('claro'); g.lineWidth = Math.max(6, sz * .1); g.lineCap = 'round'; g.beginPath(); g.moveTo(x0 + padX + 32, y + 3); g.lineTo(x0 + padX + 32 + (lw + 16) * kt, y - 3); g.stroke(); }
+    });
+    g.restore(); return;
+  }
+  const sello = est === 'sello', y0 = T.y ?? BAJO, paso = T.paso ?? (sello ? 150 : 118), lim = ZS.derecha - ZS.lado - 80;
+  T.items.forEach((it, i) => {
+    const k = eOut4(clamp((t - it.en + .03) / .32)); if (k <= 0) return;
+    const kt = kT(it, i), y = y0 + i * paso, txt = pm(sello ? it.t.toUpperCase() : it.t);
+    g.save(); g.globalAlpha = k * (1 - ko) * (1 - kt * .35);
+    if (sello) {
+      g.letterSpacing = '2px'; cabe(900, 62, txt, lim - 140); const tw = g.measureText(txt).width, sc = lerp(2.2, 1, k);
+      g.translate(cx + (i % 2 ? 50 : -50), y + 52); g.rotate(i % 2 ? .06 : -.07); g.scale(sc, sc);
+      g.strokeStyle = acT(); g.lineWidth = 9; g.beginPath(); g.roundRect(-tw / 2 - 30, -52, tw + 60, 104, 14); g.stroke(); g.fillStyle = 'rgba(244,240,232,.9)'; g.fill();
+      g.fillStyle = CARBON; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 0, 4);
+      if (kt > 0) { g.strokeStyle = acT('claro'); g.lineWidth = 12; g.lineCap = 'round'; g.beginPath(); g.moveTo(-tw / 2 - 40, 10); g.lineTo(lerp(-tw / 2 - 40, tw / 2 + 40, kt), -10); g.stroke(); }
+    } else {
+      g.letterSpacing = '-1px'; cabe(700, 60, txt, lim); const tw = g.measureText(txt).width, x = cx - tw / 2 + (1 - k) * 60;
+      g.textBaseline = 'middle'; letraSobre(T.claro); g.fillText(txt, x, y + 40); g.fillText(txt, x, y + 40); g.shadowColor = 'transparent';
+      if (kt > 0) { g.strokeStyle = acT(T.claro ? 'claro' : 'oscuro'); g.lineWidth = 10; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - 10, y + 44); g.lineTo(x - 10 + (tw + 20) * kt, y + 38); g.stroke(); }
+    }
+    g.restore(); g.letterSpacing = '0px';
+  });
+}
+// escena.comparacion = { en, fin, y?, items:[{texto, en, lado?: 'izq'|'der', cierra?, abre?, nota?}] }
+// Dos mensajes que se escriben solos: el malo se apaga con candado cerrado (`cierra`) y el bueno queda con candado abierto (`abre`).
+function comparacion(s, t) {
+  const C = s.comparacion; if (!C || t < C.en - .05 || t > C.fin + .35) return;
+  const ko = eInOut(clamp((t - C.fin) / .3)), x = ZS.lado + 10, w = ZS.derecha - ZS.lado - 20; let y = C.y ?? BAJO - 60;
+  C.items.forEach(it => {
+    const k = clamp((t - it.en) / .35); if (k <= 0) return;
+    const n = Math.floor(it.texto.length * clamp((t - it.en) / (it.dura ?? 1.4)));
+    const kc = it.cierra != null ? eOut4(clamp((t - it.cierra) / .4)) : 0, ka = it.abre != null ? eOut4(clamp((t - it.abre) / .4)) : 0, der = it.lado === 'der';
+    g.save(); g.globalAlpha = (1 - ko) * (1 - kc * .45);
+    const h = burbuja(it.texto.slice(0, Math.max(1, n)), x, y, w - 40, der, der ? acP() : '#3b403d', der ? sobre(acP()) : MARFIL, k);
+    for (const [kk, abre, nota] of [[kc, 0, it.nota || 'cierra la conversación'], [ka, 1, it.nota || 'la deja abierta']]) if (kk > 0) {
+      g.globalAlpha = (1 - ko) * kk; candado(der ? x + w - 70 : x + 30, y + h + 42, 44, abre);
+      g.font = pf(600, 36); g.fillStyle = '#fff'; g.shadowColor = 'rgba(0,0,0,.8)'; g.shadowBlur = 18; g.textAlign = der ? 'right' : 'left'; g.textBaseline = 'middle'; g.fillText(pm(nota), der ? x + w - 110 : x + 70, y + h + 42);
+    }
+    g.restore(); y += h + 110;
+  });
+}
+// escena.explica = { tipo, en, fin, titulo?, … } — INFOGRAFÍA GRANDE: la toma se desenfoca y se aclara, y encima va el dibujo
+// que explica la frase; los subtítulos siguen encima. Tipos y sus campos:
+//   pastel   { come, de?, a?, yo?, otro? }           tu parte del pastel se encoge en `come` (de 0.55 a 0.12)
+//   barras   { valores:[0–1…], etiquetas:[…], umbral? }   barras que suben; las que pasan el umbral van en color de acento
+//   personas { grupos:[{en, n?, etiqueta, chico?}] }   grupos de personitas que aparecen con su etiqueta
+//   contador { pasos:[{en, v, nota?}] }               cifras que cambian en su palabra: "$1" → "$2" → "$10"
+//   red      { n?, centro?, apaga?:[t0, t1] }          tú al centro y tus contactos alrededor; se apagan uno por uno
+//   engranes { etiquetas?:[a, b, c] }                  tres engranes que encajan y giran (un sistema que trabaja solo)
+//   chat     { app?, mensajes:[{de:'cliente'|'yo'|'ia', t, en}] }   conversación grande; la IA "escribe" antes de responder
+const explicaClara = () => !!ST.acento.colorClaro || (!ST.papelAcento && lum(acP()) <= .7);   // acento muy claro (lima, amarillo): se luce más sobre panel oscuro
+const enExplica = (s, t) => !!s.explica && t >= s.explica.en + .1 && t <= s.explica.fin + .1;
+function explica(s, t) {
+  const X = s.explica; if (!X || t < X.en - .05 || t > X.fin + .35) return;
+  const ki = eOut4(clamp((t - X.en) / .35)), k = ki * (1 - eInOut(clamp((t - X.fin) / .3))), lt = t - X.en; if (k <= 0) return;
+  const luz = explicaClara(), P = luz ? ST.papel[0] : ST.noche[1], XT = luz ? ST.tinta.claro : ST.tinta.oscuro, XG = rgba(XT, .6), XV = luz ? ST.acento.colorClaro || acP() : acP(), APAG = rgba(XT, .2);
+  const tx = (txt, x, y, sz, color = XT, peso = 600, al = 'center', max = 0) => { g.font = pf(peso, sz); if (max) cabe(peso, sz, txt, max); g.textAlign = al; g.textBaseline = 'middle'; g.fillStyle = color; g.fillText(txt, x, y); };
+  const en = (v, d = .3) => eOut4(clamp((t - v) / d));
+  const figura = (x, y, z, color) => { g.fillStyle = color; g.beginPath(); g.arc(x, y - z * .55, z * .28, 0, 7); g.fill(); g.beginPath(); g.roundRect(x - z * .42, y - z * .2, z * .84, z * .78, [z * .4, z * .4, z * .08, z * .08]); g.fill(); };
+  g.save(); g.globalAlpha = k; g.filter = 'blur(22px)'; g.drawImage(g.canvas, 0, 0, W, H); g.filter = 'none'; g.fillStyle = rgba(P, X.velo ?? .82); g.fillRect(0, 0, W, H); g.restore();   // vidrio esmerilado
+  g.save(); g.globalAlpha = k; const sc = .94 + .06 * ki; g.translate(W / 2, H * .42); g.scale(sc, sc); g.translate(-W / 2, -H * .42);
+  if (X.titulo) tx(pm(X.titulo), W / 2, 330 + (1 - ki) * 30, 84, XT, 800, 'center', W - 2 * ZS.lado - 80);
+  const T = X.tipo;
+  if (T === 'pastel') {
+    const cx = W / 2, cy = 820, r = 300, kc = eInOut(clamp((t - X.come) / 1.4)), yo = lerp(X.de ?? .55, X.a ?? .12, kc), ka = en(X.en + .1, .6);
+    g.fillStyle = XT; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, r * ka, -Math.PI / 2 + yo * Math.PI * 2, Math.PI * 1.5); g.closePath(); g.fill();
+    g.fillStyle = XV; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, (r + 18 * (1 - kc)) * ka, -Math.PI / 2, -Math.PI / 2 + yo * Math.PI * 2); g.closePath(); g.fill();
+    g.fillStyle = P; g.beginPath(); g.arc(cx, cy, r * .46 * ka, 0, 7); g.fill();
+    tx(`${Math.round(yo * 100)}%`, cx, cy - 10, 92, XT, 900, 'center', 250); tx(pm(X.yo || 'Tú'), cx, cy + 62, 38, XG, 700, 'center', 240);
+    g.fillStyle = XV; g.fillRect(170, 1180, 46, 46); tx(pm(X.yo || 'Tú'), 236, 1203, 42, XT, 700, 'left', 250);
+    g.fillStyle = XT; g.fillRect(520, 1180, 46, 46); tx(pm(X.otro || 'Tu competencia'), 586, 1203, 42, XT, 700, 'left', 340);
+  } else if (T === 'barras') {
+    const v = X.valores, n = v.length, x0 = 150, w = (W - 300) / n, base = 1150, hmax = 620;
+    v.forEach((val, i) => { const kb = eOut4(clamp((t - X.en - .15 - i * .1) / .45)), h = hmax * val * kb, x = x0 + i * w + w * .14, bw = w * .72;
+      g.fillStyle = val >= (X.umbral ?? .5) ? XV : APAG; g.beginPath(); g.roundRect(x, base - h, bw, h, [16, 16, 4, 4]); g.fill();
+      if (X.etiquetas && X.etiquetas[i]) tx(pm(X.etiquetas[i]), x + bw / 2, base + 50, 44, XG, 700, 'center', w - 8); });
+    g.fillStyle = XT; g.fillRect(x0, base, W - 300, 5);
+  } else if (T === 'personas') {
+    X.grupos.forEach((gr, i) => {
+      const y = 700 + i * 330, n = gr.n || 3, z0 = gr.chico ? 120 : 170;   // todo el dibujo termina antes de y 1230: abajo van los subtítulos
+      for (let j = 0; j < n; j++) { const kj = eOut4(clamp((t - gr.en - j * .08) / .3)); if (kj <= 0) continue; g.save(); g.globalAlpha *= kj; figura(W / 2 + (j - (n - 1) / 2) * z0 * 1.25, y + (1 - kj) * 40, z0 * kj, j === Math.floor(n / 2) ? XV : XT); g.restore(); }
+      g.save(); g.globalAlpha *= en(gr.en, .35); tx(pm(gr.etiqueta), W / 2, y + z0 * .58 + 64, 60, XT, 800, 'center', W - 2 * ZS.lado - 80); g.restore();
+    });
+  } else if (T === 'contador') {
+    const Q = X.pasos, i = Q.findLastIndex(p => t >= p.en - .05);
+    if (i >= 0) {
+      const p = Q[i], kp = eOut4(clamp((t - p.en + .05) / .3)), sz = (p.size || 280) * (.8 + .2 * easeBack(clamp((t - p.en + .05) / .25)));
+      g.save(); g.shadowColor = rgba(acP(), .35); g.shadowBlur = 50; tx(p.v, W / 2, 800, sz, XV, 900, 'center', W - 2 * ZS.lado - 60); g.restore();
+      if (p.nota) { g.save(); g.globalAlpha *= kp; tx(pm(p.nota), W / 2, 1050, 84, XT, 800, 'center', W - 2 * ZS.lado - 80); g.restore(); }
+      Q.forEach((q, j) => { g.fillStyle = j <= i ? XV : APAG; g.beginPath(); g.roundRect(W / 2 - Q.length * 60 + j * 120 + 10, 1150, 100, 18, 9); g.fill(); });
+    }
+  } else if (T === 'red') {
+    const cx = W / 2, cy = 820, n = X.n || 8, R = 330;
+    for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2 - Math.PI / 2, x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R, kn = en(X.en + .1 + j * .05, .3), off = X.apaga ? eOut4(clamp((t - (X.apaga[0] + (X.apaga[1] - X.apaga[0]) * j / n)) / .3)) : 0;
+      g.strokeStyle = rgba(XT, .35 * (1 - off) + .06); g.lineWidth = 6; g.setLineDash(off > .5 ? [10, 14] : []); g.beginPath(); g.moveTo(cx, cy); g.lineTo(lerp(cx, x, kn), lerp(cy, y, kn)); g.stroke(); g.setLineDash([]);
+      g.save(); g.globalAlpha *= kn; figura(x, y + 30, 110, off > .5 ? APAG : XT); g.restore(); }
+    g.fillStyle = XV; g.beginPath(); g.arc(cx, cy, 120, 0, 7); g.fill(); tx(pm(X.centro || 'TÚ'), cx, cy, 64, sobre(XV), 900, 'center', 200);
+  } else if (T === 'engranes') {
+    const kg = en(X.en + .1, .5), rot = lt * 1.3, et = X.etiquetas || [];
+    const engrane = (x, y, r, ang, color, label) => { g.save(); g.translate(x, y); g.rotate(ang); g.fillStyle = color; g.beginPath();
+      for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2, rr = i % 2 ? r : r * .82; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+      g.closePath(); g.fill(); g.fillStyle = P; g.beginPath(); g.arc(0, 0, r * .42, 0, 7); g.fill(); g.restore();
+      if (label && kg > .8) { g.save(); g.globalAlpha *= clamp((kg - .8) * 5); tx(pm(label), x, y, Math.round(r * .26), XT, 800, 'center', r * .74); g.restore(); } };
+    engrane(W / 2 - 230, 760, 190 * kg, rot, XV, et[0]); engrane(W / 2 + 175, 640, 150 * kg, -rot * 1.27 + .12, XT, et[1]); engrane(W / 2 + 140, 1000, 130 * kg, -rot * 1.46, APAG, et[2]);
+  } else if (T === 'chat') {
+    const bx = 120, bw = W - 240, F = pf(600, 50), parte = txt => { g.font = F; const L = []; let l = ''; for (const w of txt.split(' ')) { const q = l ? l + ' ' + w : w; if (g.measureText(q).width > bw * .68 && l) { L.push(l); l = w; } else l = q; } L.push(l); return L; };
+    const alto = X.mensajes.reduce((a, m) => a + 44 + parte(m.t).length * 64 + 26, 0), hb = Math.min(860, 170 + alto);
+    g.save(); g.fillStyle = '#fff'; g.shadowColor = 'rgba(0,0,0,.18)'; g.shadowBlur = 40; g.beginPath(); g.roundRect(bx - 30, 400, bw + 60, hb, 44); g.fill(); g.restore();
+    tx(X.app || 'Chat', bx + 10, 455, 44, '#1d1d1f', 800, 'left', bw - 20); g.fillStyle = 'rgba(0,0,0,.08)'; g.fillRect(bx - 30, 500, bw + 60, 2); let y = 540;
+    for (const m of X.mensajes) {
+      const km = en(m.en, .28); if (km <= 0) continue;
+      const mio = m.de !== 'cliente', ia = m.de === 'ia', tipeo = ia && t < m.en + .5, L = tipeo ? ['•••'] : parte(m.t);
+      const vis = ia && !tipeo ? Math.ceil(clamp((t - m.en - .5) / Math.max(.6, m.t.length * .028)) * m.t.length) : Infinity;
+      g.font = F; const h = 44 + L.length * 64, w = Math.min(bw * .78, Math.max(...L.map(z => g.measureText(z).width)) + 64), x = mio ? bx + bw - w : bx;
+      g.save(); g.globalAlpha *= km; g.translate(0, (1 - km) * 30);
+      g.fillStyle = mio ? (ia ? '#1d1d1f' : XV) : '#f0f0f2'; g.beginPath(); g.roundRect(x, y, w, h, 34); g.fill();
+      g.fillStyle = mio ? (ia ? '#fff' : sobre(XV)) : '#1d1d1f'; g.textAlign = 'left'; g.textBaseline = 'middle';
+      if (tipeo) { const a0 = g.globalAlpha; for (let d = 0; d < 3; d++) { g.globalAlpha = a0 * (.35 + .65 * Math.abs(Math.sin(t * 6 - d * .7))); g.beginPath(); g.arc(x + 44 + d * 30, y + h / 2, 9, 0, 7); g.fill(); } }
+      else { let c = 0; L.forEach((z, i) => { const zz = vis - c <= 0 ? '' : z.slice(0, vis - c); c += z.length + 1; g.fillText(zz, x + 32, y + 54 + i * 64); }); }
+      g.restore(); y += h + 26;
+    }
+  }
+  g.restore();
+}
+// escena.titulares = [{ t, en, fin?, y?, size?, tacha?, anim?: 'mascara', claro? }] — TITULAR ARRIBA de la persona (una línea por renglón).
+// 'mascara': sube palabra por palabra y se subraya con el acento. `tacha` lo raya (la creencia que se desmiente). Con
+// escena.veloArriba = { h?, a? } se oscurece suave la parte de arriba para que se lea sobre cualquier fondo.
+function titulares(s, t) {
+  const L = s.titulares || []; if (!L.length) return;
+  const V = s.veloArriba, vivo = l => (l.fin != null && t > l.fin + .3) ? 0 : eOut4(clamp((t - l.en + .03) / .26)) * (l.fin != null ? 1 - eInOut(clamp((t - l.fin) / .3)) : 1);
+  if (V) { const k = Math.max(0, ...L.map(vivo)); if (k > 0) { const h = V.h || 760, gr = g.createLinearGradient(0, 0, 0, h), a = (V.a ?? .55) * k; gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(.55, `rgba(0,0,0,${a * .55})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.save(); g.fillStyle = gr; g.fillRect(0, 0, W, h); g.restore(); } }
+  let yAuto = ZS.arriba + 70;
+  for (const l of L) {
+    const sz0 = l.size || 92, y = l.y ?? yAuto; yAuto = y + sz0 * 1.12;
+    const a = vivo(l); if (a <= 0 || t < l.en - .05) continue;
+    const txt = pm(l.t), k = eOut4(clamp((t - l.en + .03) / .26)), ko = l.fin != null ? eInOut(clamp((t - l.fin) / .3)) : 0;
+    g.save(); g.letterSpacing = '-1px'; cabe(800, sz0, txt, W - 2 * ZS.lado - 100); const sz = parseFloat(g.font.match(/([\d.]+)px/)[1]), tw = g.measureText(txt).width, x0 = W / 2 - tw / 2;
+    g.textBaseline = 'alphabetic'; g.textAlign = 'left'; letraSobre(l.claro);
+    if (l.anim === 'mascara') {
+      const pal = txt.split(' '), esp = g.measureText(' ').width; let x = x0;
+      pal.forEach((w, i) => { const ww = g.measureText(w).width, kw = eOut4(clamp((t - l.en - i * .075) / .38));
+        g.save(); g.beginPath(); g.rect(x - 20, y - sz * 1.05, ww + 40, sz * 1.35); g.clip(); g.globalAlpha = 1 - ko; g.fillText(w, x, y + (1 - kw) * sz * 1.15 - ko * sz * 1.1); g.restore(); x += ww + esp; });
+      const kr = eInOut(clamp((t - l.en - pal.length * .075 - .2) / .4)); if (kr > 0) { g.shadowColor = 'transparent'; g.globalAlpha = 1 - ko; g.fillStyle = acT(l.claro ? 'claro' : 'oscuro'); g.beginPath(); g.roundRect(x0, y + sz * .2, tw * kr, Math.max(8, sz * .09), sz * .05); g.fill(); }
+    } else {
+      g.globalAlpha = a; g.fillText(txt, x0, y + (1 - k) * 34); g.shadowColor = 'transparent';
+      if (l.tacha != null) { const kt = eOut4(clamp((t - l.tacha) / .28)); if (kt > 0) { g.strokeStyle = acT(l.claro ? 'claro' : 'oscuro'); g.lineWidth = Math.max(8, sz * .09); g.lineCap = 'round'; g.beginPath(); g.moveTo(x0 - 22, y - sz * .22); g.lineTo(x0 - 22 + (tw + 44) * kt, y - sz * .22 - sz * .16 * kt); g.stroke(); } }
+    }
+    g.restore(); g.letterSpacing = '0px';
+  }
+}
+// escena.rotulo = { en, fin, nombre, sub?, y? } — RÓTULO de quien habla: el nombre sube detrás de una máscara, se subraya con el
+// acento y debajo entra quién es (testimonios, entrevistas, la primera vez que aparece alguien).
+function rotulo(s, t) {
+  const N = s.rotulo; if (!N || t < N.en - .05 || t > N.fin + .3) return;
+  const k = eOut4(clamp((t - N.en) / .4)), so = eInOut(clamp((t - N.fin) / .3)), y = N.y ?? 1180, x0 = ZS.lado + 30, max = ZS.derecha - x0 - 20, txt = pm(N.nombre);
+  g.save(); g.globalAlpha = 1 - so; cabe(800, 84, txt, max); const sz = parseFloat(g.font.match(/([\d.]+)px/)[1]), tw = g.measureText(txt).width;
+  g.save(); g.beginPath(); g.rect(x0 - 20, y - sz, W, sz * 1.25); g.clip(); g.fillStyle = '#fff'; g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 20; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(txt, x0, y + (1 - k) * sz * 1.2); g.restore();
+  g.fillStyle = acT(); g.fillRect(x0, y + 18, tw * eOut4(clamp((t - N.en - .15) / .4)), 10);
+  const ks = eOut4(clamp((t - N.en - .3) / .35)); if (ks > 0 && N.sub) { cabe(600, 38, pm(N.sub), max); g.globalAlpha = (1 - so) * ks; g.fillStyle = 'rgba(255,255,255,.94)'; g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 14; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(pm(N.sub), x0, y + 76); }
+  g.restore();
+}
 
 // desenfoque de movimiento real: n subcuadros dentro del obturador, promediados (solo escenas con "blur")
 let _acc = null;

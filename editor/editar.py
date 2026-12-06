@@ -24,6 +24,8 @@ Uso (desde la raíz del sistema):  .venv/bin/python editor/editar.py <paso> ...
   arreglar <nombre> [a-b,c-d | desde t]   CORRECCIONES: rehace y revisa SOLO los bloques de 2 s que tocan esos segundos del video final
                              (sin tramos: detecta solo si cambió el corte y rehace desde ahí). Primero revisa los bloques corregidos, luego
                              el video completo (lo que no cambió ya estaba leído). Nunca uses `terminar` para corregir.
+  limpiar <nombre>           cuando la persona ya aprobó el video: borra lo que se regenera solo (cuadros, máscaras, bloques del render).
+                             Un proyecto de un minuto pasa de cientos de MB a unos cuantos; el corte, las escenas y los videos se quedan.
 """
 import sys, os, subprocess
 if sys.platform == "win32" and not sys.flags.utf8_mode:   # Windows: todo en UTF-8 (acentos y símbolos); los pasos que lanza este programa lo heredan
@@ -286,13 +288,14 @@ def cortar(nombre):
     med = np.median([n for _, _, n in niveles])
     for a, b, n in niveles:
         if n < med - 6: avisos.append(f"voz baja en {a:.2f}–{b:.2f} s del corte ({n - med:+.0f} dB): ¿otra persona o fuera de cuadro? Revisa crudo.txt")
-    # FILTRO 4: silencios dentro del corte (> 0.45 s)
+    # FILTRO 4: silencios dentro del corte (> 0.45 s, o lo que se pidió conservar con metodo.json › pausa)
+    largo = max(.45, float(M.get("pausa", .32)) + .1)
     hop = 160; e = np.array([db(x[i:i + hop]) for i in range(0, len(x) - hop, hop)]); umbral = np.percentile(e, 90) - 28; i = 0
     while i < len(e):
         if e[i] < umbral:
             j = i
             while j < len(e) and e[j] < umbral: j += 1
-            if (j - i) * .01 > .45 and i > 20 and j < len(e) - 20: avisos.append(f"silencio de {(j - i) * .01:.2f} s en {i * .01:.2f} s del corte")
+            if (j - i) * .01 > largo and i > 20 and j < len(e) - 20: avisos.append(f"silencio de {(j - i) * .01:.2f} s en {i * .01:.2f} s del corte")
             i = j
         else: i += 1
     # transcripción del corte (subtítulos) + correcciones de nombres
@@ -622,9 +625,20 @@ def terminar(nombre):
     r = revisar(nombre); revisores(nombre); sys.exit(r)
 
 
+# ------------------------------------------------------------------ limpiar
+def limpiar(nombre):
+    """Borra lo que se regenera solo (cuadros, máscaras, bloques del render, cuadros de las tomas de apoyo). Se quedan el corte, la voz,
+    escenas.json, metodo.json, la revisión y los videos. Si después hay que corregir algo, `terminar` lo vuelve a preparar."""
+    P = proyecto(nombre); libre = 0
+    for D in [os.path.join(P, d) for d in ("cuadros", "cuadros_pro", "mascaras", os.path.join("tomas", "_frames"))] + glob.glob(os.path.join(P, "salida", "_bloques_*")):
+        if os.path.isdir(D):
+            libre += sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(D) for f in fs); shutil.rmtree(D)
+    print(f"✓ proyectos/{nombre}: {libre / 1e6:.0f} MB liberados. Quedan el corte, la voz, las escenas, la revisión y los videos." if libre else f"✓ proyectos/{nombre} ya estaba limpio")
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
-    if not a or a[0] not in ("nuevo", "base", "tomas", "cuadros", "ver", "cortar", "preparar", "armar", "fotos", "estilos", "render", "mezcla", "revisar", "revisores", "terminar", "arreglar"): sys.exit(__doc__)
+    if not a or a[0] not in ("nuevo", "base", "tomas", "cuadros", "ver", "cortar", "preparar", "armar", "fotos", "estilos", "render", "mezcla", "revisar", "revisores", "terminar", "arreglar", "limpiar"): sys.exit(__doc__)
     if a[0] == "arreglar": arreglar(a[1], a[2:])
     elif a[0] == "nuevo": nuevo(*a[1:3])
     elif a[0] == "fotos": fotos(a[1], a[2:])

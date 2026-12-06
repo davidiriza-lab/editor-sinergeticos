@@ -37,6 +37,11 @@ Quien te escribe NO es técnico. Habla como una persona amable y clara, no como 
 | «Pregunta de Instagram» | `pregunta`: sticker de pregunta | ligero |
 | «Letrero que se escribe» | `tecleo`: frase letra por letra | ligero |
 | «Lista de herramientas / ponentes» | `lista`: columna con nombre y logo | ligero |
+| «Frases que se tachan» | `tachados`: errores o excusas que se rayan uno por uno | ligero |
+| «Dos mensajes, uno bueno y uno malo» | `comparacion`: se escriben solos y llevan candado | ligero |
+| «Un dibujo que lo explica» | `explica`: pastel, barras, personitas, cifras, red de contactos, engranes o chat | ligero |
+| «Título arriba» | `titulares`: titular que sube y se subraya, o se tacha | ligero |
+| «Tu nombre y quién eres» | `rotulo`: nombre y cargo de quien habla | ligero |
 | «Comenta la palabra…» | `cta`: notificación de mensaje | ligero |
 | «Pasos que bajan» | `embudo` · `orden` · `versus` | ligero |
 | «Chat de inteligencia artificial» | `interfaz` `chatia` (y otras herramientas emuladas) | medio |
@@ -77,6 +82,8 @@ Desde la carpeta del editor, con su Python (`PY`): `.venv/bin/python` en Mac, `.
 El editor encuentra solo sus herramientas (`herramientas/`: ffmpeg, Node y el navegador), sin que toques el PATH. Los pasos sueltos (`preparar`, `armar`, `render`, `mezcla`, `revisar`) existen por si
 hay que repetir uno.
 
+**Cuando la persona ya aprobó el video:** `editar.py limpiar <nombre>` borra lo que se regenera solo (cuadros, máscaras, bloques del render); un proyecto pasa de cientos de MB a unos cuantos. El corte, las escenas, la revisión y los videos se quedan, y si después pide un cambio, `terminar` lo vuelve a preparar.
+
 ## Antes de empezar (siempre)
 1. Pregunta **una sola vez**: **música** (carpeta `musica/` con canciones; si no hay, sale sin música), **duración máxima**, nombres propios
    (se guardan en `config/kit.json › nombres` para que Whisper los escriba bien) y **la palabra del CTA** ("comenta INFO").
@@ -112,7 +119,7 @@ tiene avisos. Después de cortar, **vuelve a leer `voz/palabras.txt`**: debe lee
 - **El final de un tramo se respeta aunque quede poco después de la última palabra** (la cola de la sílaba): Whisper marca el final
   antes de lo real y se come la última letra. Dale ~0.1–0.15 s.
 - Una escena **nunca arranca 0.1–0.3 s antes o después de un corte**: se cuela un pedacito de la otra toma. `armar.py` la pega al corte solo.
-- **Pausas ≤ 0.35 s.** Voz pareja entre cortes. El final cae justo cuando termina de hablar (sin cuadro congelado).
+- **Pausas ≤ 0.35 s** (ritmo apretado de reel). Si la persona habla despacio o es un testimonio y los cortes se sienten como saltos, pon `"pausa": 0.6` en `metodo.json` y repite `cortar`: se conservan sus pausas naturales y solo se quitan los silencios largos. Voz pareja entre cortes. El final cae justo cuando termina de hablar (sin cuadro congelado).
 - Si el crudo es **HDR** (iPhone/DJI en HLG), `cortar` lo pasa a SDR solo. **Sin corrección de color ni velo claro** encima: se veía lavado.
 - Una persona que **dicta la línea fuera de cámara** suena ~10 dB más bajo y con la boca quieta: es dictado, nunca parte del video.
 
@@ -220,6 +227,15 @@ Todo queda en `proyectos/<n>/revision/REPORTE.md`. **Cada ✗ y cada ⚠ se resu
 - Mira tú mismo 5–6 cuadros de prueba (`editar.py fotos`) antes del render completo y las hojas de contacto después (marco rojo = problema).
 - **Transcribe el audio FINAL por tramos** (con música Whisper inventa si va de corrido): `revisar_audio.py` ya lo hace; léelo.
 - El video se guarda como `Video editado - <nombre>.mp4` junto al original. Si ya existe uno que no salió de este proyecto (una edición anterior de la persona), **no se toca**: el nuevo sale como `… (2).mp4`.
+
+## Lo que más se corrige (revísalo antes de enseñar el video)
+- **El texto nunca se sale de su caja**, burbuja, tarjeta o celular. En miniatura no se nota: míralo en un cuadro a tamaño completo (`editar.py fotos`).
+- **Subtítulos que se alcanzan a leer:** frases, no pedazos sueltos; ninguno menos de 0.9 s en pantalla.
+- **Nunca una tarjeta quieta varios segundos:** si algo se queda más de 3–4 s (una fecha, el cierre), que algo se siga moviendo.
+- **Animaciones que explican, no que adornan:** grandes, con varias partes y un momento clave justo en la palabra que se oye. Lo concreto se dibuja reconocible (una persona, un chat, una gráfica); lo abstracto, solo para ideas.
+- **Un momento fuerte por video:** el pantallazo o la infografía más grande va en la frase que más importa, con su efecto de sonido. Si todo va al mismo paso, el video se siente plano.
+- **Varios videos de la misma campaña no se editan idénticos:** cambia el color de acento, las piezas y dónde cae el momento fuerte.
+- **Sin letra en contorno (`~`)** salvo que la persona la pida.
 
 ## Evita
 - Inventar cifras, datos o pantallas de apps que no existen.

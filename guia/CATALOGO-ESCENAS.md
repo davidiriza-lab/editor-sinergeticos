@@ -1,6 +1,6 @@
 # Catálogo de escenas y animaciones
 
-Generado leyendo el motor (`estilo-cine/cine.js`). En `escenas.json` cada escena es un objeto: `{"visual": "<nombre>", "tema": "claro|oscuro", "trans": "whip|glitch|flash|zoom|drop|pan", "grupos": […], …}` más los campos de la escena o de las capas que quieras sobre ella. Los tiempos (`en`, `fin`, `escribe`…) son **segundos del video final**; sácalos de `voz/palabras.txt`.
+Sale del motor (`estilo-cine/cine.js`). Si escribes mal un campo o una opción, `armar` se detiene y te dice cuál («¿quisiste decir…?»): nada se ignora en silencio. En `escenas.json` cada escena es un objeto: `{"visual": "<nombre>", "tema": "claro|oscuro", "trans": "whip|glitch|flash|zoom|drop|pan", "grupos": […], …}` más los campos de la escena o de las capas que quieras sobre ella. Los tiempos (`en`, `fin`, `escribe`…) son **segundos del video final**; sácalos de `voz/palabras.txt`.
 
 **Texto de cada escena** (`grupos › lineas`): cada línea empieza con un signo que dice cómo se pinta. Sin signo = línea grande · `-` línea chica · `^` **palabra clave** (cada aspecto la pinta a su manera: `ESTILOS.md`) · `*` marcatextos · `~` solo contorno. `"palabra|se ve"` cambia cómo se escribe una palabra y `"palabra|"` la oculta. En un grupo, `"tam": 1.2` agranda ese texto.
 
@@ -69,6 +69,24 @@ Se escriben dentro de la escena: `{"visual": "persona", "chips": {…}, "grupos"
 | `hoja` | `{ en, llena, fin }` | hoja en blanco que se llena sola |
 | `icono` | `{ en, fin, logo, nombre }` | ---- presentación de herramienta como capa (no pantalla completa): ícono que salta con destello ---- |
 | `red` | `{ redes, ia, pauta, auto }` | segundos absolutos en que aparece cada parte (cuando la persona la nombra) |
+| `datos` | `{ en, fin, texto, x?, y? }` | CHIP DE DATO arriba a la izquierda: la fuente o la cifra que sostiene lo que dice («Estudio 2025 · 1,200 personas») |
+| `tachados` | `{ en, fin, estilo?, items:[{t, en, tacha?}], tacha?, y?, paso?, claro? }` | FRASES QUE SE TACHAN una por una con una raya del color de acento (errores, excusas, lo que ya no). `estilo`: `linea` (letra suelta, por defecto), `sello` (sellos inclinados) o `lista` (tarjeta clara que crece). `tacha` de la capa las raya todas en cascada; `tacha` de un renglón, solo ese. `claro: true` = letra oscura para pared clara |
+| `comparacion` | `{ en, fin, y?, items:[{texto, en, lado, cierra?, abre?, nota?}] }` | DOS MENSAJES que se escriben solos (`lado`: `izq` o `der`): el malo se apaga con candado cerrado (`cierra`) y el bueno queda con candado abierto (`abre`). `nota` cambia el texto junto al candado |
+| `explica` | `{ tipo, en, fin, titulo?, … }` | INFOGRAFÍA GRANDE: la toma se desenfoca detrás de un panel y encima va el dibujo que explica la frase (ver «Infografías» abajo). Los subtítulos siguen encima; todo el dibujo termina antes de y 1230 |
+| `titulares` | `[{ t, en, fin?, y?, size?, tacha?, anim?, claro? }]` | TITULAR ARRIBA de la persona, un renglón por elemento. `anim: "mascara"` sube palabra por palabra y se subraya con el acento; `tacha` lo raya (la creencia que se desmiente). Con `"veloArriba": {}` en la escena se oscurece suave la parte de arriba para que se lea |
+| `rotulo` | `{ en, fin, nombre, sub?, y? }` | RÓTULO de quien habla: nombre subrayado con el acento y debajo quién es. Para testimonios y entrevistas, la primera vez que aparece la persona |
+
+**Infografías (`explica › tipo`).** Úsalas cuando la frase es una idea que se entiende mejor dibujada; dos o tres por video, de 2 a 4 s. Los números y etiquetas salen de lo que la persona dijo.
+
+| `tipo` | Campos | Qué dibuja |
+|---|---|---|
+| `pastel` | `come, de?, a?, yo?, otro?` | Tu parte del pastel se encoge en el segundo `come` (de 0.55 a 0.12 si no dices otra cosa) |
+| `barras` | `valores:[0–1…], etiquetas:[…], umbral?` | Barras que suben; las que pasan el umbral (0.5) van en el color de acento |
+| `personas` | `grupos:[{en, n?, etiqueta, chico?}]` | Uno o dos grupos de personitas que aparecen con su etiqueta |
+| `contador` | `pasos:[{en, v, nota?}]` | Cifras que cambian en su palabra: `"$1"` → `"$10"`, con una nota debajo |
+| `red` | `n?, centro?, apaga?:[t0, t1]` | Tú al centro y tus contactos alrededor; con `apaga` se van apagando uno por uno |
+| `engranes` | `etiquetas?:[a, b, c]` | Tres engranes que encajan y giran (un sistema que trabaja solo) |
+| `chat` | `app?, mensajes:[{de, t, en}]` | Conversación grande (`de`: `cliente`, `yo` o `ia`); la IA «escribe» antes de responder |
 
 Extras de la escena `persona`: ⛔ `"detras"` (texto detrás de la cabeza) NO se usa: recorta a la persona y el editor lo rechaza · `"foco": [x, y]` y `"empuje": {z, en, fin}` (acercamiento a un punto) · `"ventanas"` · `"cta": {"en": t, "texto": "INFO"}` (comenta PALABRA con notificación de DM) · `"golpe": t` (golpe visual y de sonido) · `"sello"`, `"inicio": t` (la escena arranca en un corte).
 
@@ -93,5 +111,7 @@ Cuando la persona **nombra una herramienta**, enséñala emulada en código con 
 - `cfg.titular` = `{ lineas:[...], sale, y?, logo? }` — TITULAR ARRIBA DE LA LAPTOP ("100% IA / HECHO POR ✳Claude") — se va cuando arranca el video
 - `cfg.top5` = `{ veces: [[a, b], ...], slots: [{en, logo}] }` — 
 - `cortesFx: false` en `escenas.json` apaga el zoom/efecto en cada corte (menos transiciones).
-- `logos`: mapa `{ "nombre": "ruta/logo.png" }` para las escenas `logos`/`icono3d` (los logos de herramientas están en `estilo-cine/logos/`).
+- `"suave": true` (en `escenas.json` o en `config/kit.json`): las transiciones solo barren y enfocan; sin parpadeo, destello ni corte a negro. Para marcas sobrias, testimonios y quien se marea con los efectos.
+- `"dicha": true` (igual): la palabra que se está diciendo se pinta del color de acento mientras suena.
+- `logos`: mapa `{ "nombre": "ruta/logo.png" }` para las escenas `logos`/`icono3d` (en `estilo-cine/logos/` vienen instagram, tiktok, youtube, facebook, whatsapp, claude, openai, google, googlegemini y anthropic).
 - Las escenas con imágenes generadas con IA (Higgsfield, **solo imágenes**) van como `"hf"` / `"img"`; nunca videos.

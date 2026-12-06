@@ -58,7 +58,7 @@ def copia_trabajo(src):
 cfg['camara'] = copia_trabajo(cfg['camara'])
 words = json.load(open(os.path.join(proy, cfg.get('words', 'corte/words.json'))))
 FPS = '24000/1001'
-PAUSA, ANTES, DESPUES = .32, .08, .14
+PAUSA, ANTES, DESPUES = float(cfg.get('pausa', .32)), .08, .14   # metodo.json › pausa: silencio mínimo que se corta (0.32 = ritmo apretado; 0.6 = deja las pausas naturales de quien habla despacio)
 
 
 def lee_audio(f, ss=0, t=None, sr=8000):

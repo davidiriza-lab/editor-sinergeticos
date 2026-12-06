@@ -79,13 +79,18 @@ Los seis aspectos están definidos en `estilo-cine/estilos.json` (no lo edites: 
 
 ## 3. Qué dice en cada frase → animaciones
 
-Las piezas son las mismas en los seis aspectos y se eligen por **lo que la persona está diciendo en ese segundo**. Las piezas propias del editor (`chips`, `lista`, `tarjetas`, `cuenta`, `contador`, `versus`, `orden`, `embudo`, `invita`, `crono`, `tecleo`) toman solas la letra y el color del aspecto. Las que imitan una herramienta real (`interfaz`, chats, celular, comentario de Instagram) se ven como la herramienta, en cualquier aspecto:
+Las piezas son las mismas en los seis aspectos y se eligen por **lo que la persona está diciendo en ese segundo**. Las piezas propias del editor (`chips`, `lista`, `tarjetas`, `cuenta`, `contador`, `versus`, `orden`, `embudo`, `invita`, `crono`, `tecleo`, `datos`, `tachados`, `comparacion`, `explica`, `titulares`, `rotulo`) toman solas la letra y el color del aspecto. Las que imitan una herramienta real (`interfaz`, chats, celular, comentario de Instagram) se ven como la herramienta, en cualquier aspecto:
 
 | Lo que dice | Pieza |
 |---|---|
 | Una cifra o un resultado | `cuenta` (número que sube, encima de la persona), `contador` (0 a 100 % a pantalla completa) |
 | Varias cosas que logró o que incluye | `chips`, `lista`, `tarjetas` |
-| Un antes y después, una comparación | `versus`, `orden` |
+| Un antes y después, una comparación | `versus`, `orden`, `comparacion` (dos mensajes) |
+| Errores, excusas, lo que ya no se hace | `tachados` |
+| Una idea que se entiende mejor dibujada (mercado, ventas, clientes, contactos, un sistema) | `explica` |
+| De dónde sale un dato | `datos` |
+| La creencia que va a desmentir, o el título del video | `titulares` |
+| Quién habla (testimonio, entrevista) | `rotulo` |
 | Un proceso o un camino | `embudo`, `tarjetas` |
 | Nombra una herramienta o una red social | `interfaz`, `logos`, `icono3d`, `herramienta` |
 | Le escribe a una IA o enseña un chat | `interfaz` `chatia`, `celularIA`, `prompt` |

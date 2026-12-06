@@ -86,7 +86,7 @@ escenas.forEach(s => { if (s.tel && s.tel.dedos) s.tel = { ...s.tel, dedos: `${r
 const EDIT = { modo, escenas, dur, fps, handle: cfg.handle, nombre: cfg.nombre, hfDir: `${rel}/hf`, marca: { impacto: marca('impacto'), tap: marca('tap') }, cortes: cfg.cortes || [], cortesFx: cfg.cortesFx ?? true,
   persona: cfg.persona ? { cuadros: `${rel}/${ES > 1 ? PF.cuadros : cfg.persona.cuadros}`, mascaras: `${rel}/${cfg.persona.mascaras}`, n: cfg.persona.n, fondo: cfg.persona.fondo || 'real', crudos: `${rel}/${cfg.persona.crudos || 'cuadros'}`,
     bajar: cfg.persona.bajar || 0, zoomAlt: cfg.persona.zoomAlt ?? 1.13, fondoImg: cfg.persona.fondoImg || null } : null,
-  estilo, etiqueta: opt('--etiqueta'), bio: cfg.bio || null, anillos: cfg.anillos || [], titular: cfg.titular || null, top5: cfg.top5 || null,
+  estilo, etiqueta: opt('--etiqueta'), suave: !!cfg.suave, dicha: !!cfg.dicha, bio: cfg.bio || null, anillos: cfg.anillos || [], titular: cfg.titular || null, top5: cfg.top5 || null,
   logos: Object.fromEntries(Object.entries(cfg.logos || {}).map(([k, v]) => [k, `${rel}/${v}`])),
   imagenes: Object.fromEntries(Object.entries(cfg.imagenes || {}).map(([k, v]) => [k, `${rel}/${v}`])) };
 
@@ -101,11 +101,17 @@ const srv = http.createServer((req, res) => {
 await new Promise(r => srv.once('listening', r));
 const base = `http://127.0.0.1:${srv.address().port}`;
 
-const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: [...(process.platform === 'linux' ? ['--no-sandbox'] : []), '--force-color-profile=srgb', '--hide-scrollbars', ...(process.platform === 'darwin' ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : [])] });
-const page = await browser.newPage();
-page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') console.log('  [página]', m.text()); });
-page.on('pageerror', e => console.log('  [página]', e.message));
-await page.setViewport({ width: W, height: H, deviceScaleFactor: ES });
+// La compu no se duerme mientras dure el render: en reposo Chrome deja de responder a media captura y el render se quedaba colgado.
+if (process.platform === 'darwin') try { spawn('caffeinate', ['-i', '-w', String(process.pid)], { stdio: 'ignore' }).on('error', () => {}).unref(); } catch {}
+let browser, page;
+const lanzar = async () => {
+  browser = await puppeteer.launch({ executablePath: CHROME, headless: true, protocolTimeout: 60000, args: [...(process.platform === 'linux' ? ['--no-sandbox'] : []), '--force-color-profile=srgb', '--hide-scrollbars', ...(process.platform === 'darwin' ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : [])] });
+  page = await browser.newPage();
+  page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') console.log('  [página]', m.text()); });
+  page.on('pageerror', e => console.log('  [página]', e.message));
+  await page.setViewport({ width: W, height: H, deviceScaleFactor: ES });
+};
+await lanzar();
 const abrir = async () => {  // (re)carga la página: en 4K se hace en cada bloque para soltar la memoria de imágenes y texturas
   await page.goto(`${base}/estilo-cine/cine.html?w=${W}&h=${H}&e=${ES}`);
   await page.waitForFunction(() => window.init);
@@ -113,9 +119,21 @@ const abrir = async () => {  // (re)carga la página: en 4K se hace en cada bloq
   if (faltan.length) console.warn('  ⚠ imágenes que no cargaron:', faltan);
 };
 await abrir();
-const cuadro = async (t, tipo = 'jpeg') => { await page.evaluate(t => window.renderBlur(t), t); return page.screenshot({ type: tipo, ...(tipo === 'jpeg' ? { quality: PF.jpeg, optimizeForSpeed: true } : {}) }); };
+// Si Chrome deja de responder, se relanza y se repite ESE cuadro (el dibujo depende solo del tiempo, así que sale idéntico).
+const cuadro = async (t, tipo = 'jpeg') => {
+  for (let intento = 0; ; intento++) {
+    try { await page.evaluate(t => window.renderBlur(t), t); return await page.screenshot({ type: tipo, ...(tipo === 'jpeg' ? { quality: PF.jpeg, optimizeForSpeed: true } : {}) }); }
+    catch (e) {
+      if (intento >= 3) throw e;
+      console.warn(`\n  ⚠ Chrome no respondió en ${t.toFixed(2)} s (${String(e.message).slice(0, 70)}): se relanza y se repite el cuadro`);
+      try { await Promise.race([browser.close(), new Promise(r => setTimeout(r, 5000))]); } catch {}
+      try { browser.process()?.kill('SIGKILL'); } catch {}
+      await lanzar(); await abrir();
+    }
+  }
+};
 fs.mkdirSync(path.join(proy, 'salida'), { recursive: true });
-const fin = async () => { await browser.close(); srv.close(); };
+const fin = async () => { try { await Promise.race([browser.close(), new Promise(r => setTimeout(r, 8000))]); } catch {} srv.close(); };   // un Chrome que no cierra ya no deja el render sin terminar
 
 if (opt('--stills')) {
   for (const t of opt('--stills').split(',').map(Number)) {
@@ -210,3 +228,4 @@ if (conBloques) {   // se quedan los bloques para rehacer solo lo que cambie; re
   fs.writeFileSync(path.join(dirB, 'rehechos.json'), JSON.stringify({ rangos: m.map(([a, b]) => [+a.toFixed(3), +Math.min(b, N / fps).toFixed(3)]), completo: m.length === 1 && m[0][0] === 0 && m[0][1] >= N / fps - 1e-6 }));
 } else fs.rmSync(dirB, { recursive: true, force: true });
 console.log(`\n✓ ${salida}  (${PF.nombre}, ${hasta.toFixed(1)} s, ${N} cuadros, ${((Date.now() - t0) / 1000).toFixed(0)} s de render)`);
+process.exit(0);   // nada queda vivo esperando a Chrome
