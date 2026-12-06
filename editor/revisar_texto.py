@@ -24,10 +24,12 @@ for e in C["escenas"]:
         a, b = ws[0][1]["a"], ws[-1][1]["b"] + .4
         act += [(a - .1, b, w) for w, _ in ws if len(w) >= 3]
 
+tapada = [(e["explica"]["en"] + .2, e["explica"]["fin"]) for e in C["escenas"] if e.get("explica")]   # durante una infografía la persona queda detrás del panel: su cara no cuenta
 malos = {}
 for f in FR:
     t = f["t"]; vivas = {w for a, b, w in act if a <= t <= b}
     if not vivas: continue
+    if any(a <= t <= b for a, b in tapada): f = {**f, "caras": []}
     subs = [x for x in f["texto"] if any(norm(x[0]) and (norm(x[0]) in w or w in norm(x[0])) and min(len(norm(x[0])), len(w)) >= 3 for w in vivas)]
     for c in f["caras"]:
         x0, y0, x1, y1 = c; hc, wc = y1 - y0, x1 - x0

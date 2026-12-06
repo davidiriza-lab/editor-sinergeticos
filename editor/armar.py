@@ -166,6 +166,51 @@ cfg = {
     "cortes": cortes, "cortesFx": spec.get("cortesFx", False), "marcas": {"impacto": -9, "tap": -9}, "sfx_auto": False, "sfx": [],
     "logos": spec.get("logos", {}), "escenas": E,
 }
+# ---------- 4. la cara en cada cuadro → hacia dónde se acerca la cámara, encuadre y movimiento por frase ----------
+# `preparar` ya midió los ojos de cada cuadro (ojos.txt). De ahí sale la barbilla, que el motor usa como punto de acercamiento:
+# la cara crece hacia arriba y no baja sobre el subtítulo.
+def _cara():
+    f = J("ojos.txt")
+    if not n or not os.path.exists(f): return None
+    import numpy as np
+    M = np.full((n, 3), np.nan)
+    for l in open(f):
+        p = l.split()
+        if len(p) != 9 or not 1 <= int(p[0]) <= n: continue
+        x0, x1, y0, y1, u0, u1, v0, v1 = map(float, p[1:]); d = math.hypot((u0 + u1 - x0 - x1) / 2, (v0 + v1 - y0 - y1) / 2)
+        if d > 20: M[int(p[0]) - 1] = [(x0 + x1 + u0 + u1) / 4, (y0 + y1 + v0 + v1) / 4 + 2.3 * d, d]   # barbilla ≈ 2.3 veces la distancia entre ojos por debajo de ellos (medido contra el detector de caras)
+    ok = ~np.isnan(M[:, 0])
+    if ok.sum() < .6 * n: return None
+    i = np.arange(n); M = np.column_stack([np.interp(i, i[ok], M[ok, c]) for c in range(3)])
+    fq = fps_num(FPS); L = int(.8 * fq) | 1; h = np.hanning(L + 2)[1:-1]; h /= h.sum()   # se suaviza 0.8 s dentro de cada toma: sigue a la persona sin temblar
+    bordes = [0] + [min(n, round(c * fq)) for c in cortes] + [n]
+    for a, b in zip(bordes, bordes[1:]):
+        if b - a > 2: M[a:b] = np.column_stack([np.convolve(np.pad(M[a:b, c], L // 2, mode="edge"), h, "valid") for c in range(3)])
+    return M
+CARA = _cara()
+if CARA is not None:
+    import numpy as np
+    cfg["persona"]["cara"] = {k_: [round(float(v), 1) for v in CARA[:, c]] for c, k_ in enumerate(("cx", "cy", "d"))}
+    # ENCUADRE: si la persona se mueve en el cuadro o su barbilla baja tanto que el subtítulo no cabe, la cámara la sigue (un poco más cerca,
+    # para tener de dónde moverse) y la deja siempre en el mismo punto. "encuadre": true lo fuerza, false lo apaga, {"zoom", "barbilla"} lo ajusta.
+    ENC = spec.get("encuadre", KIT.get("encuadre", "auto")); cyv = CARA[:, 1]
+    baja, pasea = np.percentile(cyv, 90) > .62 * 1920, np.percentile(cyv, 95) - np.percentile(cyv, 5) > .05 * 1920
+    if ENC is True or isinstance(ENC, dict) or (ENC == "auto" and (baja or pasea)):
+        Q = ENC if isinstance(ENC, dict) else {}
+        cfg["encuadre"] = {"zoom": float(Q.get("zoom", 1.08)), "d": round(float(np.median(CARA[:, 2])), 1), "y": round(float(Q.get("barbilla", min(np.median(cyv) / 1920, .58))) * 1920)}
+        for e in E:   # con título arriba la cara va más abajo para dejarle sitio (ahí el subtítulo cabe en un solo renglón, y 0.8)
+            if e["visual"] == "persona" and e.get("titulares") and "encuadre" not in e: e["encuadre"] = {"y": round(.70 * 1920)}
+        print(f"  encuadre: la cámara sigue la cara ({'la barbilla bajaba hasta tapar el subtítulo' if baja else 'la persona se movía en el cuadro'}); barbilla en y {cfg['encuadre']['y'] / 1920:.2f}. Se apaga con \"encuadre\": false")
+    # CÁMARA VIVA: cada escena de la persona trae un movimiento distinto (acercamiento lento · entra ya cerca, como otro tiro · abierta).
+    # Una toma quieta con solo subtítulos se siente plana. "camara": "quieta" lo apaga; un `empuje` escrito a mano en la escena manda.
+    if spec.get("camara", KIT.get("camara", "viva")) == "viva":
+        i_ = 0
+        for k, e in enumerate(E):
+            if e["visual"] != "persona" or any(q in e for q in ("empuje", "foco", "sinZoom", "tel")): continue
+            a_, b_ = starts[k], (starts[k + 1] if k + 1 < len(E) else DURV)
+            if i_ % 3 == 0: e["empuje"] = {"z": .07, "en": round(a_, 3), "fin": round(min(b_, a_ + 4), 3)}
+            elif i_ % 3 == 1: e["empuje"] = {"z": .1, "en": round(a_ - .11, 3), "fin": round(a_ + .11, 3)}
+            i_ += 1
 for _k in ("suave", "dicha"):   # sin efectos bruscos en las transiciones · la palabra que se dice, en color de acento (del video o de la persona)
     if spec.get(_k, KIT.get(_k)): cfg[_k] = True
 if ESTILO != "cine": cfg["estilo"] = ESTILO

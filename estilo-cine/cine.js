@@ -917,6 +917,8 @@ function mascaraAlfa(img) { // la máscara viene en gris: el blanco pasa a ser o
   for (let i = 0; i < p.length; i += 4) { p[i + 3] = p[i]; p[i] = p[i + 1] = p[i + 2] = 255; }
   mk.putImageData(d, 0, 0); return MK;
 }
+// La cara en cada cuadro (cine.json › persona.cara, que `armar` saca de los ojos medidos en `preparar`): cx = centro, cy = barbilla, d = distancia entre ojos.
+function caraEn(t) { const K = E.persona && E.persona.cara; if (!K) return null; const i = Math.min(K.cx.length - 1, Math.max(0, Math.round(t * E.fps))); return { cx: K.cx[i], cy: K.cy[i], d: K.d[i] }; }
 function zoomCorte(t) {
   const cs = E.cortes, k = cs.filter(c => t >= c).length, desde = Math.max(k ? cs[k - 1] : 0, E._escena ? E._escena.ini : 0);
   return (k % 2 ? E.persona.zoomAlt : 1.0) * (1 + Math.min(.05, (t - desde) * .012));  // empuje lento desde el último corte o inicio de escena, con tope
@@ -1071,8 +1073,14 @@ const temaTexto = s => s.textoTema ? s.textoTema : s.visual === 'fondo' && s._co
 async function renderPersonaReal(s, t, lt) {
   const [f, m] = await personaCuadro(t);
   const emp = s.empuje ? 1 + s.empuje.z * eInOut(clamp((t - s.empuje.en) / (s.empuje.fin - s.empuje.en))) : 1;
-  const baj = E.persona.bajar, z = (s.sinZoom ? 1 : zoomCorte(t)) * emp, ax = s.foco ? s.foco[0] : W * .5, ay = (s.foco ? s.foco[1] : H * .3) + baj;  // foco: punto hacia donde se acerca (p. ej. el celular)  // "bajar": te recorre hacia abajo para dejar aire arriba (tarjeta fija)
-  const cam = () => { g.translate(ax, ay); g.scale(z, z); g.translate(-ax, -ay); };
+  // La cámara se acerca hacia la barbilla de ese cuadro: la cara crece hacia arriba y nunca baja sobre el subtítulo. Sin esa medida, hacia el punto de siempre.
+  // foco: punto hacia donde se acerca (p. ej. el celular) · "bajar": te recorre hacia abajo para dejar aire arriba (tarjeta fija)
+  const baj = E.persona.bajar, z = (s.sinZoom ? 1 : zoomCorte(t)) * emp, C = s.foco ? null : caraEn(t), Q = C && E.encuadre;
+  const ax = s.foco ? s.foco[0] : C ? C.cx : W * .5, ay = (s.foco ? s.foco[1] : C ? C.cy : H * .3) + baj;
+  // encuadre: la barbilla se queda en un mismo punto de la pantalla y la cara de un mismo tamaño aunque la persona se mueva (nunca se asoma el borde del video)
+  // (una escena puede pedir otra altura con "encuadre": {"y": px}: la que lleva título arriba deja la cara más abajo)
+  const zb = Q ? clamp(Q.zoom * Q.d / C.d, 1, 1.25) : 1, Z = z * zb, dx = Q ? clamp(W / 2 - ax, W - ax - (W - ax) * Z, ax * Z - ax) : 0, dy = Q ? clamp(((s.encuadre && s.encuadre.y) || Q.y) - ay, H - ay - (H - ay) * Z, ay * Z - ay) : 0;
+  const cam = () => { g.translate(ax + dx, ay + dy); g.scale(Z, Z); g.translate(-ax, -ay); };
   const bn = s.bn != null ? clamp((t - s.bn) / .5) : 0, filtroBN = bn > 0 ? `grayscale(${bn.toFixed(2)}) contrast(${(1 + bn * .12).toFixed(2)})` : 'none';
   if (E.persona.fondoImg && IMG.fondoPersona) {  // fondo nuevo: estudio → textos/ventana detrás → tú recortado
     g.save(); cam(); const bi = IMG.fondoPersona, sc = Math.max(W / bi.width, H / bi.height) * (1.02 + Math.sin(t * .15) * .01);
@@ -3448,6 +3456,7 @@ function comparacion(s, t) {
 //   barras   { valores:[0–1…], etiquetas:[…], umbral? }   barras que suben; las que pasan el umbral van en color de acento
 //   personas { grupos:[{en, n?, etiqueta, chico?}] }   grupos de personitas que aparecen con su etiqueta
 //   contador { pasos:[{en, v, nota?}] }               cifras que cambian en su palabra: "$1" → "$2" → "$10"
+//   suma     { pasos:[t1, t2, t3, t4, t5], simbolos?, nota? }   1 + 1 = 3: cada símbolo entra en su segundo y el resultado estalla con una onda
 //   red      { n?, centro?, apaga?:[t0, t1] }          tú al centro y tus contactos alrededor; se apagan uno por uno
 //   engranes { etiquetas?:[a, b, c] }                  tres engranes que encajan y giran (un sistema que trabaja solo)
 //   chat     { app?, mensajes:[{de:'cliente'|'yo'|'ia', t, en}] }   conversación grande; la IA "escribe" antes de responder
@@ -3492,6 +3501,17 @@ function explica(s, t) {
       if (p.nota) { g.save(); g.globalAlpha *= kp; tx(pm(p.nota), W / 2, 1050, 84, XT, 800, 'center', W - 2 * ZS.lado - 80); g.restore(); }
       Q.forEach((q, j) => { g.fillStyle = j <= i ? XV : APAG; g.beginPath(); g.roundRect(W / 2 - Q.length * 60 + j * 120 + 10, 1150, 100, 18, 9); g.fill(); });
     }
+  } else if (T === 'suma') {
+    const sim = X.simbolos || ['1', '+', '1', '=', '3'], n = sim.length, cy = 820, paso = Math.min(190, (W - 2 * ZS.lado - 160) / n), sz = paso * 1.75, tt = X.pasos || [];
+    sim.forEach((c, i) => {
+      const k0 = (t - tt[i]) / .3; if (!(k0 > 0)) return; const ult = i === n - 1, kk = easeBack(clamp(k0)) * (ult ? 1.25 : 1), x = W / 2 + (i - (n - 1) / 2) * paso + (ult ? paso * .12 : 0);
+      g.save(); g.translate(x, cy + (1 - eOut4(clamp(k0))) * 70); g.scale(kk, kk); g.globalAlpha *= clamp(k0 * 2.5);
+      if (ult) { g.shadowColor = rgba(acP(), .55); g.shadowBlur = 60; }
+      tx(c, 0, 0, sz, ult ? XV : /^[+\-×÷=]$/.test(c) ? XG : XT, 900); g.restore();
+    });
+    const tf = tt[n - 1], kr = clamp((t - tf) / .7);
+    if (kr > 0 && kr < 1) { g.save(); g.strokeStyle = XV; g.lineWidth = 16 * (1 - kr); g.globalAlpha *= 1 - kr; g.beginPath(); g.arc(W / 2 + (n - 1) / 2 * paso + paso * .12, cy, 90 + 520 * eOut4(kr), 0, 7); g.stroke(); g.restore(); }
+    if (X.nota) { const kn = en(tf + .35, .35); if (kn > 0) { g.save(); g.globalAlpha *= kn; g.translate(0, (1 - kn) * 30); tx(pm(X.nota), W / 2, 1100, 64, XT, 800, 'center', W - 2 * ZS.lado - 80); g.fillStyle = XV; g.fillRect(W / 2 - 220 * kn, 1156, 440 * kn, 12); g.restore(); } }
   } else if (T === 'red') {
     const cx = W / 2, cy = 820, n = X.n || 8, R = 330;
     for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2 - Math.PI / 2, x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R, kn = en(X.en + .1 + j * .05, .3), off = X.apaga ? eOut4(clamp((t - (X.apaga[0] + (X.apaga[1] - X.apaga[0]) * j / n)) / .3)) : 0;

@@ -6,7 +6,7 @@ Uso: .venv/bin/python editor/mezcla.py proyectos/<nombre>
   la voz real: −23 dB mientras habla, −12 dB en las pausas. Sin música configurada, sale solo voz + efectos.
 - efectos: whoosh en cada cambio de escena con transición (sin pisar la última sílaba), tic en chips/notificaciones,
   golpe en "golpe", tecleo y "listo" en interfaces, "listo" + flecha en la invitación
-- volumen final −14 LUFS (o menos si subirlo aplastara la voz) → "Video editado - <original>.mp4" junto al video original
+- volumen final −14 LUFS (con limitador si la voz trae picos) → "Video editado - <original>.mp4" junto al video original
 """
 import sys, os, json, subprocess, shutil, hashlib
 import numpy as np
@@ -119,9 +119,14 @@ def medir(L):
 
 L = -14; mj = medir(L)
 if float(mj["input_tp"]) + (L - float(mj["input_i"])) > -1.5:
-    L = round(max(L - 3, -1.5 - float(mj["input_tp"]) + float(mj["input_i"])), 1); mj = medir(L)
-ln = (f"loudnorm=I={L}:TP=-1.5:LRA=11:measured_I={mj['input_i']}:measured_TP={mj['input_tp']}:measured_LRA={mj['input_lra']}:"
-      f"measured_thresh={mj['input_thresh']}:offset={mj['target_offset']}:linear=true,aresample={SR}")
+    # la voz trae picos que no dejan llegar a −14 solo subiendo el volumen: ganancia fija + limitador (antes se entregaba más bajo, hasta −17).
+    # No es un control automático: el ruido de las pausas no sube. Se mide el resultado y se corrige una vez lo que el limitador le quitó.
+    g_ = L - float(mj["input_i"]); lim = lambda g: f"volume={g:.2f}dB,alimiter=limit=0.794:level=false:latency=true,aresample={SR}"
+    o_ = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", *ains, "-filter_complex", afc + f";[pre]{lim(g_)},loudnorm=print_format=json[a]", "-map", "[a]", "-f", "null", "-"], capture_output=True, text=True).stderr
+    g_ += max(0, min(2, L - float(json.loads(o_[o_.rindex("{"):o_.rindex("}") + 1])["input_i"]))); ln = lim(g_)
+else:
+    ln = (f"loudnorm=I={L}:TP=-1.5:LRA=11:measured_I={mj['input_i']}:measured_TP={mj['input_tp']}:measured_LRA={mj['input_lra']}:"
+          f"measured_thresh={mj['input_thresh']}:offset={mj['target_offset']}:linear=true,aresample={SR}")
 final = J("salida/final.mp4")
 run(["ffmpeg", "-v", "error", "-y", *ains, "-i", VID, "-filter_complex", afc + f";[pre]{ln}[a]", "-map", f"{len(ains) // 2}:v", "-map", "[a]",
      "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", final])

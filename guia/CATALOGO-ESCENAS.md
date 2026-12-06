@@ -84,6 +84,7 @@ Se escriben dentro de la escena: `{"visual": "persona", "chips": {…}, "grupos"
 | `barras` | `valores:[0–1…], etiquetas:[…], umbral?` | Barras que suben; las que pasan el umbral (0.5) van en el color de acento |
 | `personas` | `grupos:[{en, n?, etiqueta, chico?}]` | Uno o dos grupos de personitas que aparecen con su etiqueta |
 | `contador` | `pasos:[{en, v, nota?}]` | Cifras que cambian en su palabra: `"$1"` → `"$10"`, con una nota debajo |
+| `suma` | `pasos:[t1…t5], simbolos?, nota?` | Una cuenta que se arma símbolo por símbolo (`1 + 1 = 3` si no dices otra): cada uno entra en su segundo y el resultado estalla con una onda. `simbolos: ["2", "×", "5", "=", "10"]` la cambia |
 | `red` | `n?, centro?, apaga?:[t0, t1]` | Tú al centro y tus contactos alrededor; con `apaga` se van apagando uno por uno |
 | `engranes` | `etiquetas?:[a, b, c]` | Tres engranes que encajan y giran (un sistema que trabaja solo) |
 | `chat` | `app?, mensajes:[{de, t, en}]` | Conversación grande (`de`: `cliente`, `yo` o `ia`); la IA «escribe» antes de responder |

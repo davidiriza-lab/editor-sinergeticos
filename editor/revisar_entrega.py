@@ -2,7 +2,7 @@
 
 Uso: .venv/bin/python editor/revisar_entrega.py proyectos/<nombre>
 Comprueba que el video final abre completo, mide 1080x1920 a los cuadros por segundo del corte, en color Rec.709, trae audio AAC estéreo, dura lo que dura la voz,
-suena a −14 LUFS (hasta −17 es aceptable con la voz sin comprimir) con pico ≤ −1 dB, se llama «Video editado - <original>.mp4» y no dejó
+suena a −14 LUFS (hasta −17 se tolera) con pico ≤ −1 dB, se llama «Video editado - <original>.mp4» y no dejó
 archivos a medias. Sale con error (1) si algo de eso falla.
 """
 import sys, os, json, glob, subprocess

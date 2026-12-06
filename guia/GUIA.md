@@ -15,7 +15,7 @@ Ese look es el aspecto `cine` (Cinematic 3D Motion, el original). El editor trae
 ## Lo que NUNCA se hace (la persona lo pidió así)
 1. **Nunca quitar el fondo a la persona ni recortar su silueta** para meter algo «detrás de ella» (logos, objetos, íconos, imágenes, copias suyas, texto gigante). Se ve raro y «frito»: el borde del recorte y el halo delatan el truco. **El fondo siempre es el real.** Lo que quieras mostrar va **encima** (tarjetas, chips, números, letreros) por debajo de la barbilla, o en una escena aparte a pantalla completa; nunca detrás. `armar.py` rechaza `"detras"`, `fondos`, `lluvia` y `clones`.
 2. **Nunca un filtro exagerado.** El filtro de piel es **tenue**: que casi no se note. Las ojeras se **difuminan un poco, nunca se borran** (cuando se quitaron del todo, se veía raro). Máximo `fuerza` 0.5 y `ojeras` 0.5; `editar.py` no deja pasar de ahí y el revisor de piel lo comprueba.
-3. **Nunca cambiar el color de la piel** (sin corrección de color), ni bajar a la persona en el cuadro, ni agrandarle la cara.
+3. **Nunca cambiar el color de la piel** (sin corrección de color), ni mover o agrandar a la persona a mano. El encuadre lo decide el editor (ver «Cámara» abajo): solo sigue la cara cuando hace falta y nunca la acerca más de lo necesario.
 4. **Nunca texto sobre la cara**, ni elementos fuera de la zona segura.
 
 ## Cómo hablar con la persona (público sin conocimientos técnicos, 25+ años)
@@ -39,7 +39,7 @@ Quien te escribe NO es técnico. Habla como una persona amable y clara, no como 
 | «Lista de herramientas / ponentes» | `lista`: columna con nombre y logo | ligero |
 | «Frases que se tachan» | `tachados`: errores o excusas que se rayan uno por uno | ligero |
 | «Dos mensajes, uno bueno y uno malo» | `comparacion`: se escriben solos y llevan candado | ligero |
-| «Un dibujo que lo explica» | `explica`: pastel, barras, personitas, cifras, red de contactos, engranes o chat | ligero |
+| «Un dibujo que lo explica» | `explica`: pastel, barras, personitas, cifras, suma, red de contactos, engranes o chat | ligero |
 | «Título arriba» | `titulares`: titular que sube y se subraya, o se tacha | ligero |
 | «Tu nombre y quién eres» | `rotulo`: nombre y cargo de quien habla | ligero |
 | «Comenta la palabra…» | `cta`: notificación de mensaje | ligero |
@@ -191,7 +191,7 @@ Valores aprobados (`config/kit.json › piel`): `fuerza 0.45 · suave 0.8 · col
 ## Música y sonido
 - **Una canción distinta por video**, de la carpeta `musica/` (o la que indique la persona). Si no tiene, **pregúntale**; sin música sale solo voz y efectos.
 - Se oye **desde el segundo 0** (sin intro suave), medida contra la voz real: −23 dB mientras habla, −12 dB en pausas. **Nunca tapa la voz.**
-- **Voz sin comprimir ni reductor de ruido** (suena natural, solo EQ suave). El video final sale a **−14 LUFS** (o menos si subirlo aplastara la voz).
+- **Voz sin comprimir ni reductor de ruido** (suena natural, solo EQ suave). El video final sale a **−14 LUFS**; si la voz trae picos, un limitador los contiene para llegar sin saturar.
 - Efectos: whoosh en transiciones (sin pisar la última sílaba), tic en chips, golpe en `golpe`, tecleo y "listo" en interfaces. Nunca dos encimados.
 - Solo música que la persona tenga derecho a usar. **No bajes canciones de internet.**
 
@@ -227,6 +227,14 @@ Todo queda en `proyectos/<n>/revision/REPORTE.md`. **Cada ✗ y cada ⚠ se resu
 - Mira tú mismo 5–6 cuadros de prueba (`editar.py fotos`) antes del render completo y las hojas de contacto después (marco rojo = problema).
 - **Transcribe el audio FINAL por tramos** (con música Whisper inventa si va de corrido): `revisar_audio.py` ya lo hace; léelo.
 - El video se guarda como `Video editado - <nombre>.mp4` junto al original. Si ya existe uno que no salió de este proyecto (una edición anterior de la persona), **no se toca**: el nuevo sale como `… (2).mp4`.
+
+## Cámara: movimiento y encuadre (lo hace `armar` solo)
+
+`preparar` mide dónde están los ojos en cada cuadro. Con eso `armar` hace tres cosas sin que las pidas:
+
+- **La cámara se acerca hacia la barbilla.** Cuando hay acercamiento, la cara crece hacia arriba y no baja sobre el subtítulo.
+- **Cámara viva.** Cada escena de la persona trae un movimiento distinto: acercamiento lento, entrada ya cerca (se siente como otro tiro) o abierta. Una toma quieta con solo subtítulos se ve plana. Por eso conviene **una escena por frase**. Se apaga con `"camara": "quieta"` junto a `"escenas"`; un `"empuje"` escrito en la escena manda sobre el automático. Para rematar una palabra fuerte: `"golpe": t`.
+- **Encuadre.** Si la persona se mueve en el cuadro (celular en la mano) o su barbilla baja tanto que el subtítulo no cabe, la cámara la sigue y la deja en el mismo punto; `armar` avisa cuando lo enciende. `"encuadre": false` lo apaga, `true` lo fuerza y `{"zoom": 1.08, "barbilla": 0.58}` lo ajusta. En una escena con `titulares` la cara baja sola para dejarle sitio al título: ahí el subtítulo va en un renglón (`y` 0.8).
 
 ## Lo que más se corrige (revísalo antes de enseñar el video)
 - **El texto nunca se sale de su caja**, burbuja, tarjeta o celular. En miniatura no se nota: míralo en un cuadro a tamaño completo (`editar.py fotos`).

@@ -90,7 +90,7 @@ escenas.forEach(s => { if (s.toma) s.toma = { ...s.toma, dir: `${rel}/${s.toma.d
 escenas.forEach(s => { if (s.tel && s.tel.dedos) s.tel = { ...s.tel, dedos: `${rel}/${s.tel.dedos}` }; });
 const EDIT = { modo, escenas, dur, fps, handle: cfg.handle, nombre: cfg.nombre, hfDir: `${rel}/hf`, marca: { impacto: marca('impacto'), tap: marca('tap') }, cortes: cfg.cortes || [], cortesFx: cfg.cortesFx ?? true,
   persona: cfg.persona ? { cuadros: `${rel}/${ES > 1 ? PF.cuadros : cfg.persona.cuadros}`, mascaras: `${rel}/${cfg.persona.mascaras}`, n: cfg.persona.n, fondo: cfg.persona.fondo || 'real', crudos: `${rel}/${cfg.persona.crudos || 'cuadros'}`,
-    bajar: cfg.persona.bajar || 0, zoomAlt: cfg.persona.zoomAlt ?? 1.13, fondoImg: cfg.persona.fondoImg || null } : null,
+    bajar: cfg.persona.bajar || 0, zoomAlt: cfg.persona.zoomAlt ?? 1.13, fondoImg: cfg.persona.fondoImg || null, cara: cfg.persona.cara || null } : null, encuadre: cfg.encuadre || null,
   estilo, etiqueta: opt('--etiqueta'), suave: !!cfg.suave, dicha: !!cfg.dicha, bio: cfg.bio || null, anillos: cfg.anillos || [], titular: cfg.titular || null, top5: cfg.top5 || null,
   logos: Object.fromEntries(Object.entries(cfg.logos || {}).map(([k, v]) => [k, `${rel}/${v}`])),
   imagenes: Object.fromEntries(Object.entries(cfg.imagenes || {}).map(([k, v]) => [k, `${rel}/${v}`])) };
