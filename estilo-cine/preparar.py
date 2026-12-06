@@ -1,13 +1,14 @@
 """Prepara un proyecto ya cortado para el motor cine: cuadros + máscaras de persona + filtro de piel.
 
 Uso: .venv/bin/python estilo-cine/preparar.py proyectos/<n> [--sin-piel] [--fuerza 0.75 --color 1 --suave 1 --ojeras 0.8]
-Lee corte/cam.mov (1080x1920, 24000/1001) y escribe:
+Lee corte/cam.mov (1080x1920, a los cuadros por segundo de la cámara) y escribe:
   cuadros/%05d.jpg      cuadros originales
   mascaras/%05d.jpg     silueta de la persona (Vision de macOS, 540x960; se rellenan las que falten al final)
   cuadros_pro/%05d.jpg  con suavizado de piel + corrección de color (piel.py)
 Después: transcribir.py → escaleta → cine.json → render.mjs. Si persona.n en cine.json no coincide, usa el número que imprime.
 """
 import sys, os, glob, shutil, subprocess
+from sonda import filtro_jpg
 
 args = sys.argv[1:]
 if not args: sys.exit(__doc__)
@@ -21,10 +22,10 @@ if not os.path.exists(cam): sys.exit(f'✗ no existe {cam}')
 for d in ['cuadros', 'mascaras', 'cuadros_pro']: shutil.rmtree(os.path.join(proy, d), ignore_errors=True)
 os.makedirs(os.path.join(proy, 'cuadros')); os.makedirs(os.path.join(proy, 'mascaras'))
 print('1/3 cuadros…', flush=True)
-subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', cam, '-q:v', '2', os.path.join(proy, 'cuadros', '%05d.jpg')], check=True)
+subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', cam, '-vf', filtro_jpg(cam), '-q:v', '2', os.path.join(proy, 'cuadros', '%05d.jpg')], check=True)   # color exacto de la cámara
 print('2/3 silueta de la persona…', flush=True)
 p = subprocess.Popen(_vision('segmentar') + [cam, '540', '960'], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'gray', '-s', '540x960', '-r', '24000/1001', '-i', '-',
+subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'gray', '-s', '540x960', '-i', '-',
                 os.path.join(proy, 'mascaras', '%05d.jpg')], stdin=p.stdout, check=True)
 n = len(glob.glob(os.path.join(proy, 'cuadros', '*.jpg'))); m = len(glob.glob(os.path.join(proy, 'mascaras', '*.jpg')))
 for i in range(m + 1, n + 1):  # Vision a veces entrega 1–3 cuadros menos al final: se repite la última máscara

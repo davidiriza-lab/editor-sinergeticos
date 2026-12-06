@@ -7,12 +7,14 @@ Lee proyectos/<n>/metodo.json:
     "tramos": [[a, b], [a, b, "sin", c, d], ...],   # tiempos de la cámara; "sin" quita [c, d] dentro del tramo
     "recorte": {"w": 2600, "cx": 0.5, "y": 100} }    # recorte de la cámara 4K para el panel de arriba (1080x768)
   "recorte": {"vertical": true, "vf": "crop=…,scale=1080:1920"}  # filtro propio para llegar a 1080x1920 (toma horizontal o 3:4)
+  "fps": "30000/1001"                              # opcional: por defecto se edita a los cuadros por segundo de la cámara (sonda.fps_de)
 Escribe corte/cam.mov (1080x768 + audio), corte/scr.mov (1920x1080) y corte/mapa.json.
 Con "perfil": "4k" y recorte vertical, además escribe corte/cam_4k.mov (2160x3840, sin audio) con exactamente los mismos
 cortes: se edita todo sobre cam.mov (copia ligera) y cam_4k.mov solo se usa en el render final (prep4k.py).
 """
 import sys, os, json, subprocess
 import numpy as np
+from sonda import fps_de, fps_num
 
 proy = sys.argv[1]
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -57,7 +59,7 @@ def copia_trabajo(src):
     return dst
 cfg['camara'] = copia_trabajo(cfg['camara'])
 words = json.load(open(os.path.join(proy, cfg.get('words', 'corte/words.json'))))
-FPS = '24000/1001'
+FPS = str(cfg.get('fps') or fps_de(cfg['camara'])); fq = fps_num(FPS)   # los de la cámara: convertir 30 a 23.98 repetía o saltaba cuadros (movimiento a tirones)
 PAUSA, ANTES, DESPUES = float(cfg.get('pausa', .32)), .08, .14   # metodo.json › pausa: silencio mínimo que se corta (0.32 = ritmo apretado; 0.6 = deja las pausas naturales de quien habla despacio)
 
 
@@ -153,6 +155,11 @@ if len(piezas) < _antes: print(f'  quité {_antes - len(piezas)} toma(s) fantasm
 # que no se encimen
 for p, q in zip(piezas, piezas[1:]):
     if p[1] > q[0] and q[0] > p[0]: p[1] = q[0] = (p[1] + q[0]) / 2
+# cada toma empieza y termina en un cuadro entero: el video y su audio miden exactamente lo mismo (sin esto, cada unión desfasaba la voz hasta medio cuadro)
+piezas = [[np.floor(a * fq), max(np.floor(a * fq) + 1, np.round(b * fq))] for a, b in piezas]
+for p, q in zip(piezas, piezas[1:]):
+    if p[0] < q[0] < p[1]: q[0] = p[1]; q[1] = max(q[1], q[0] + 1)
+piezas = [[float(a / fq), float(b / fq)] for a, b in piezas]
 tot = sum(b - a for a, b in piezas)
 print(f'{len(piezas)} piezas · {tot:.1f} s')
 
@@ -162,8 +169,9 @@ rx = round(3840 * R.get('cx', .5) - rw / 2); rx = max(0, min(3840 - rw, rx)); ry
 def corta(src, salida, desfase, vf, con_audio, vf4=None):
     fc, ins = [], []
     for k, (a, b) in enumerate(piezas):
-        fc.append(f'[0:v]trim={a + desfase:.4f}:{b + desfase:.4f},setpts=PTS-STARTPTS,fps={FPS}[v{k}]')
-        if con_audio: fc.append(f'[0:a]atrim={a + desfase:.4f}:{b + desfase:.4f},asetpts=PTS-STARTPTS,aresample=48000[a{k}]')
+        n0, n1 = round(a * fq), round(b * fq); d0 = max(0, round((a + desfase) * fq))   # por número de cuadro (la pantalla, con su desfase, saca los mismos cuadros que la cámara)
+        fc.append(f'[0:v]fps={FPS}:start_time=0,trim=start_frame={d0}:end_frame={d0 + n1 - n0},setpts=PTS-STARTPTS[v{k}]')
+        if con_audio: fc.append(f'[0:a]atrim={n0 / fq:.6f}:{n1 / fq:.6f},asetpts=PTS-STARTPTS,aresample=48000[a{k}]')
         ins.append(f'[v{k}]' + (f'[a{k}]' if con_audio else ''))
     fc.append(''.join(ins) + f'concat=n={len(piezas)}:v=1:a={1 if con_audio else 0}' + ('[vc][a]' if con_audio else '[vc]'))
     fc.append(f'[vc]split=2[x][y];[x]{vf}[v];[y]{vf4}[v4]' if vf4 else f'[vc]{vf}[v]')
@@ -179,5 +187,5 @@ if cfg.get('perfil') == '4k' and not R.get('vertical'): print('⚠ el perfil 4K 
 corta(cfg['camara'], os.path.join(proy, 'corte', 'cam.mov'), 0, R['vf'] if R.get('vf') else 'scale=1080:1920' if R.get('vertical') else f'crop={rw}:{rh}:{rx}:{ry},scale=1080:{ALTO}', True,
       'scale=2160:3840:flags=lanczos' if K4 else None)
 if cfg.get('pantalla'): corta(cfg['pantalla'], os.path.join(proy, 'corte', 'scr.mov'), lag, 'scale=1920:1080', False)
-json.dump({'lag': lag, 'piezas': piezas}, open(os.path.join(proy, 'corte', 'mapa.json'), 'w'))
+json.dump({'lag': lag, 'fps': FPS, 'piezas': piezas}, open(os.path.join(proy, 'corte', 'mapa.json'), 'w'))
 print('✓ corte/cam.mov + corte/scr.mov')

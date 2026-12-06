@@ -1,17 +1,18 @@
 """Revisor del ARCHIVO de entrega (antes lo hacía un subagente; son medidas, así que las hace el código).
 
 Uso: .venv/bin/python editor/revisar_entrega.py proyectos/<nombre>
-Comprueba que el video final abre completo, mide 1080x1920 a ~24 cuadros por segundo, trae audio AAC estéreo, dura lo que dura la voz,
+Comprueba que el video final abre completo, mide 1080x1920 a los cuadros por segundo del corte, en color Rec.709, trae audio AAC estéreo, dura lo que dura la voz,
 suena a −14 LUFS (hasta −17 es aceptable con la voz sin comprimir) con pico ≤ −1 dB, se llama «Video editado - <original>.mp4» y no dejó
 archivos a medias. Sale con error (1) si algo de eso falla.
 """
 import sys, os, json, glob, subprocess
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "estilo-cine")); from sonda import fps_corte, fps_num
 
 P = os.path.abspath(sys.argv[1]); J = lambda f: os.path.join(P, f)
 fin = json.load(open(J("entrega.json")))["video"]; M = json.load(open(J("metodo.json"))); W = json.load(open(J("voz/palabras.json")))
 errores, avisos = [], []
 if not os.path.exists(fin): print(f"✗ no existe el video de entrega: {fin}"); sys.exit(1)
-o = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration:stream=codec_type,codec_name,width,height,r_frame_rate,channels", "-of", "json", fin], capture_output=True, text=True)
+o = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration:stream=codec_type,codec_name,width,height,r_frame_rate,channels,color_space,color_range", "-of", "json", fin], capture_output=True, text=True)
 try: D = json.loads(o.stdout); S = D["streams"]; dur = float(D["format"]["duration"])
 except Exception: print(f"✗ el archivo no abre completo ({(o.stderr or 'sin datos').strip()[:200]}): repite editar.py mezcla"); sys.exit(1)
 v = next((s for s in S if s["codec_type"] == "video"), None); a = next((s for s in S if s["codec_type"] == "audio"), None)
@@ -19,7 +20,9 @@ if not v: errores.append("no trae video")
 else:
     if (v["width"], v["height"]) not in ((1080, 1920), (2160, 3840)): errores.append(f"mide {v['width']}x{v['height']} y debe medir 1080x1920")
     n, d = (v["r_frame_rate"].split("/") + ["1"])[:2]; fps = float(n) / float(d or 1)
-    if not 23.9 <= fps <= 24.1: errores.append(f"va a {fps:.2f} cuadros por segundo y debe ir a 23.98")
+    pide = fps_num(fps_corte(P))
+    if abs(fps - pide) > .05: errores.append(f"va a {fps:.2f} cuadros por segundo y el corte va a {pide:.2f}: repite editar.py terminar")
+    if (v.get("color_space"), v.get("color_range")) != ("bt709", "tv"): avisos.append("el color no va en Rec.709 de rango de video (se rindió con una versión anterior): algunos reproductores lo muestran con el contraste cambiado. Se corrige con editar.py terminar")
 if not a: errores.append("no trae audio")
 else:
     if a["codec_name"] != "aac": errores.append(f"el audio es {a['codec_name']} y debe ser AAC")

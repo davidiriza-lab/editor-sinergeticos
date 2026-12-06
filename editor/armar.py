@@ -19,6 +19,8 @@ ESTILO = spec.get("estilo") or KIT.get("estilo") or "cine"; ACENTO = spec.get("a
 if ESTILO not in ESTILOS: sys.exit(f"✗ el aspecto «{ESTILO}» no existe. Los que hay: {', '.join(ESTILOS)} (guia/ESTILOS.md)")
 if ACENTO and not re.fullmatch(r"#[0-9a-fA-F]{6}", ACENTO): sys.exit(f"✗ «acento» debe ser un color como #ff5a1f (llegó «{ACENTO}»)")
 W = json.load(open(J("voz/palabras.json")))
+sys.path.insert(0, os.path.join(RAIZ, "estilo-cine")); from sonda import fps_corte, fps_num, filtro_jpg
+FPS = fps_corte(P)   # los cuadros por segundo de la cámara (los guarda el corte)
 mapa = json.load(open(J("corte/mapa.json")))["piezas"]; t, cortes = 0, []
 for a, b in mapa[:-1]: t += b - a; cortes.append(round(t, 3))
 
@@ -126,13 +128,13 @@ for k, e in enumerate(E):
     mal = [m for m in X.get("malos", []) if ini <= m["t"] < ini + dur and any(q in m["problemas"] for q in ("borroso", "oscuro", "quemado", "movido"))]
     if len(mal) > .5 * max(1, dur * 2): avT.append(f"escena {k}: más de la mitad de «{X['id']}» {ini:.1f}–{ini + dur:.1f} s está {'/'.join(sorted({q for m in mal for q in m['problemas']}))}: ¿hay un tramo mejor? (mira la hoja de contacto)")
     if errT and errT[-1].startswith(f"escena {k}"): continue
-    modo = T.get("modo", "cover"); cx = float(T.get("cx", .5)); fps = "24000/1001"
+    modo = T.get("modo", "cover"); cx = float(T.get("cx", .5)); fps = FPS; cj = filtro_jpg(X["fuente"])
     crop = {"arriba": "crop=iw:ih/2:0:0,", "abajo": "crop=iw:ih/2:0:ih/2,", "izquierda": "crop=iw/2:ih:0:0,", "derecha": "crop=iw/2:ih:iw/2:0,"}.get(reg, "")
-    nom = re.sub(r"[^A-Za-z0-9_.-]", "_", f"{X['id']}_{ini:g}_{dur:.2f}_{modo}_{reg or 'todo'}_{cx:g}"); D = J(f"tomas/_frames/{nom}"); esperado = math.ceil(dur * 24000 / 1001) + 1
+    nom = re.sub(r"[^A-Za-z0-9_.-]", "_", f"{X['id']}_{ini:g}_{dur:.2f}_{modo}_{reg or 'todo'}_{cx:g}_{round(fps_num(fps))}c"); D = J(f"tomas/_frames/{nom}"); esperado = math.ceil(dur * fps_num(fps)) + 1
     if len(glob.glob(D + "/*.jpg")) < esperado - 1:
         shutil.rmtree(D, ignore_errors=True); os.makedirs(D)
-        vf = (f"{crop}fps={fps},scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:(iw-1080)*{cx}:(ih-1920)/2" if modo == "cover" else
-              f"{crop}fps={fps},split[a][b];[a]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=40:6,eq=brightness=-0.12[f];[b]scale=1080:-2[p];[f][p]overlay=(W-w)/2:(H-h)/2")
+        vf = (f"{crop}fps={fps},scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:(iw-1080)*{cx}:(ih-1920)/2,{cj}" if modo == "cover" else
+              f"{crop}fps={fps},split[a][b];[a]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=40:6,eq=brightness=-0.12[f];[b]scale=1080:-2[p];[f][p]overlay=(W-w)/2:(H-h)/2,{cj}")
         r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{ini:.3f}", "-t", f"{dur + .15:.3f}", "-i", X["fuente"], "-filter_complex" if modo != "cover" else "-vf", vf, "-q:v", "3", D + "/%05d.jpg"], capture_output=True, text=True)
         if r.returncode: errT.append(f"escena {k}: no pude extraer la toma «{X['id']}»: {r.stderr[-200:]}"); continue
     e["toma"] = {**T, "id": X["id"], "dir": f"tomas/_frames/{nom}", "n": len(glob.glob(D + "/*.jpg"))}
@@ -158,7 +160,7 @@ if tomas_t:   # una toma de apoyo tapa los saltos de corte de la persona: ahí n
 
 n = len(glob.glob(J("cuadros_pro/*.jpg"))) or len(glob.glob(J("cuadros/*.jpg")))
 cfg = {
-    "handle": KIT.get("handle", "@tu_usuario"), "fps": "24000/1001", "cola": .45, "voz": "corte/cam.mov",
+    "handle": KIT.get("handle", "@tu_usuario"), "fps": FPS, "cola": .45, "voz": "corte/cam.mov",
     "salida": "salida/sin_audio.mp4",
     "persona": {"cuadros": "cuadros_pro", "mascaras": "mascaras", "crudos": "cuadros", "n": n, "fondo": "real", "bajar": 0, "zoomAlt": 1.05},
     "cortes": cortes, "cortesFx": spec.get("cortesFx", False), "marcas": {"impacto": -9, "tap": -9}, "sfx_auto": False, "sfx": [],

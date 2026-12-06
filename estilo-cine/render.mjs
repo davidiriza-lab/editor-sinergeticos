@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import puppeteer from '../motor/node_modules/puppeteer-core/lib/puppeteer/puppeteer-core.js';
 
@@ -33,6 +33,11 @@ if (cfg.persona && ES > 1) {
   if (n4 < cfg.persona.n) { console.error(`✗ faltan los cuadros 4K (${PF.cuadros}: ${n4}/${cfg.persona.n}). Este editor entrega en 1080x1920: usa el perfil redes.`); process.exit(1); }
 }
 console.log(`  perfil: ${PF.nombre} → ${W * ES}x${H * ES}`);
+// Color de entrega: el navegador entrega cada cuadro como JPG (BT.601 de rango completo) y el video sale en el estándar, Rec.709 de rango de video
+// y etiquetado. Antes salía «yuvj420p / bt470bg»: un reproductor que no lee etiquetas lo mostraba con el color y el contraste cambiados (~4 %).
+// zscale convierte sin sesgo (el ffmpeg del instalador lo trae); sin él, swscale en modo preciso. Pareja de sonda.filtro_jpg (el camino de ida).
+const VF_ENTREGA = (/ zscale /.test(spawnSync('ffmpeg', ['-hide_banner', '-filters'], { encoding: 'utf8' }).stdout || '') ? 'zscale=min=470bg:rin=full:m=709:r=limited'
+  : 'scale=in_color_matrix=bt601:in_range=full:out_color_matrix=bt709:out_range=tv:flags=bicubic+accurate_rnd+full_chroma_int') + ',format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv';
 // aspecto del video: estilos.json («cine» si no se pide otro); "acento" cambia el color de la palabra clave
 const ESTILOS = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'estilos.json')));
 const propios = path.join(RAIZ, 'config', 'estilos.json');   // aspectos de la persona: no se pierden al actualizar el editor
@@ -188,7 +193,7 @@ const tamB = conBloques && ES === 1 ? Math.max(1, Math.round(2 * fps)) : (PF.blo
 for (let i0 = 0, k = 0; i0 < N; i0 += tamB, k++) bloques.push({ k, i0, i1: Math.min(N, i0 + tamB), f: path.join(dirB, `b${String(k).padStart(4, '0')}.mp4`) });
 const previo = fs.existsSync(MAN) ? JSON.parse(fs.readFileSync(MAN)) : null, rehacer = opt('--rehacer'), desde = opt('--rehacer-desde');
 let rehechos = [];
-if (conBloques && (rehacer || desde != null) && previo && previo.tamB === tamB && previo.fps === fps && previo.ancho === W * ES) {
+if (conBloques && (rehacer || desde != null) && previo && previo.tamB === tamB && previo.fps === fps && previo.ancho === W * ES && previo.color === 709) {
   const R = (rehacer || '').split(',').filter(Boolean).map(x => x.split('-').map(Number)), corte = previo.N !== N ? Math.floor(Math.min(previo.N, N) / tamB) * tamB : Infinity;
   for (const b of bloques) {
     const a = b.i0 / fps, z = b.i1 / fps;
@@ -201,7 +206,7 @@ for (const b of bloques) {
   if (fs.existsSync(b.f)) { console.log(`  bloque ${b.k + 1}/${bloques.length} ya estaba (reanudar)`); continue; }
   if (b.k > 0 && PF.bloque) await abrir();
   const tmpF = b.f.replace(/\.mp4$/, '.tmp.mp4');
-  const enc = spawn('ffmpeg', ['-y', '-v', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', FPS, '-i', '-', ...PF.video, '-r', FPS, '-an', tmpF], { stdio: ['pipe', 'inherit', 'inherit'] });
+  const enc = spawn('ffmpeg', ['-y', '-v', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', FPS, '-i', '-', '-vf', VF_ENTREGA, ...PF.video, '-r', FPS, '-an', tmpF], { stdio: ['pipe', 'inherit', 'inherit'] });
   let err = null; enc.on('close', c => { if (c) err = c; });
   for (let i = b.i0; i < b.i1; i++) {
     const buf = await cuadro(i / fps);
@@ -224,7 +229,7 @@ const cod = await new Promise(r => mux.on('close', r));
 if (cod) { console.error(`\n✗ ffmpeg (unión) terminó con error (${cod})`); process.exit(1); }
 if (conBloques) {   // se quedan los bloques para rehacer solo lo que cambie; rehechos.json le dice a la revisión qué tramos volver a leer
   const m = []; for (const r of rehechos.sort((x, y) => x[0] - y[0])) { if (m.length && r[0] <= m[m.length - 1][1] + 1e-6) m[m.length - 1][1] = Math.max(m[m.length - 1][1], r[1]); else m.push([...r]); }
-  fs.writeFileSync(MAN, JSON.stringify({ N, tamB, fps, ancho: W * ES }));
+  fs.writeFileSync(MAN, JSON.stringify({ N, tamB, fps, ancho: W * ES, color: 709 }));
   fs.writeFileSync(path.join(dirB, 'rehechos.json'), JSON.stringify({ rangos: m.map(([a, b]) => [+a.toFixed(3), +Math.min(b, N / fps).toFixed(3)]), completo: m.length === 1 && m[0][0] === 0 && m[0][1] >= N / fps - 1e-6 }));
 } else fs.rmSync(dirB, { recursive: true, force: true });
 console.log(`\n✓ ${salida}  (${PF.nombre}, ${hasta.toFixed(1)} s, ${N} cuadros, ${((Date.now() - t0) / 1000).toFixed(0)} s de render)`);
