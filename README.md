@@ -1,10 +1,16 @@
 # Editor Sinergéticos
 
-Pásale a Claude un video tuyo hablando a cámara y te regresa el reel vertical con look de cine, ya editado.
+Pásale a Claude un video tuyo hablando a cámara y te regresa el reel vertical ya editado, en el aspecto que elijas.
 
-Es el sistema de edición de Saúl Martínez para Claude, con su estilo Cinematic 3D Motion: encuentra tus mejores tomas, te enseña el plan y, cuando dices que sí, corta, pone el texto palabra por palabra, mete animaciones hechas con código (logos 3D, teléfonos, chats, tarjetas, números que suben), mezcla la música por debajo de tu voz y revisa el resultado cuadro por cuadro antes de entregarlo. Todo corre en tu compu: tus videos no se suben a ningún lado.
+Es el sistema de edición de Saúl Martínez para Claude: encuentra tus mejores tomas, te enseña el plan y, cuando dices que sí, corta, pone el texto palabra por palabra, mete animaciones hechas con código (logos 3D, teléfonos, chats, tarjetas, números que suben), mezcla la música por debajo de tu voz y revisa el resultado cuadro por cuadro antes de entregarlo. Todo corre en tu compu: tus videos no se suben a ningún lado.
 
 Funciona igual en **Mac** y en **Windows**.
+
+## Seis aspectos, un solo editor
+
+![Los seis aspectos: Cine, Editorial, Cálido, Impacto, Color y Técnico](guia/estilos.jpg)
+
+Cada aspecto es una letra, una paleta y una manera de resaltar la palabra clave. **Cine** es el original (Cinematic 3D Motion); **Editorial** se ve como revista, **Cálido** es cercano, **Impacto** pega con mayúsculas, **Color** usa el color de tu marca y **Técnico** es para herramientas y tutoriales. No tienes que elegir de una lista: Claude te propone uno según de qué hablas y, si quieres, te enseña **tu propio video** en los seis para que escojas viendo. Si tienes un color de marca, dáselo y lo usa.
 
 ## Instalar: pega esto en Claude
 
@@ -38,13 +44,14 @@ Abre Claude y dile qué quieres, con la ruta de tu video:
 ```
 Edita este video con el Editor Sinergéticos: /ruta/al/video.mp4
 Edita mi testimonio: /ruta/video.mov · tomas del evento en /ruta/carpeta · máximo 60 segundos
+Enséñame cómo se vería este video en cada aspecto
 Cámbiale la palabra del final a "QUIERO" y corrige el segundo 12
 ```
 
 Lo que pasa después:
 
 1. Transcribe el video y marca las tomas repetidas, las voces que no son tuyas y los ruidos.
-2. Te enseña el **plan**: qué partes usa, qué texto y qué animación va en cada momento, y qué podría salir mal. No edita nada hasta que dices que sí.
+2. Te enseña el **plan**: qué partes usa, qué aspecto propone, qué texto y qué animación va en cada momento, y qué podría salir mal. No edita nada hasta que dices que sí.
 3. Corta sin comerse palabras, pasa el HDR de iPhone a color normal y aplica un filtro de piel muy sutil.
 4. Arma el texto y las animaciones amarrados a cada palabra, fuera de tu cara y dentro de la zona segura de Instagram.
 5. Arma el video, mezcla el audio y lo **revisa**: 7 revisiones automáticas y 3 revisores independientes que lo miran sin saber qué se corrigió.
@@ -58,8 +65,8 @@ Un reel de un minuto tarda unos 2 a 3 minutos en una Mac con chip Apple; en Wind
 | Carpeta | Para qué |
 |---|---|
 | `editor/` | El editor: un comando por paso (`nuevo`, `cortar`, `fotos`, `terminar`, `arreglar`) y las revisiones automáticas |
-| `estilo-cine/` | El motor que dibuja el video: texto palabra por palabra, 40+ escenas animadas, textura de película |
-| `guia/` | Lo que Claude lee antes de editar: el flujo, el catálogo de escenas y las medidas de la zona segura |
+| `estilo-cine/` | El motor que dibuja el video: texto palabra por palabra, 40+ escenas animadas, los seis aspectos (`estilos.json`) y sus fuentes |
+| `guia/` | Lo que Claude lee antes de editar: el flujo, cómo se elige el aspecto, el catálogo de escenas y las medidas de la zona segura |
 | `revision/` | La revisión cuadro por cuadro del video terminado |
 | `plataforma/` | Lo que cambia entre sistemas: en Mac la visión es la de Apple; en Windows, MediaPipe y OpenCV |
 | `proyectos/demo/` | El video de prueba de la instalación. Tus videos quedan en `proyectos/<nombre>/` |
@@ -78,7 +85,7 @@ Un reel de un minuto tarda unos 2 a 3 minutos en una Mac con chip Apple; en Wind
 
 ## Guía completa
 
-[`guia/GUIA.md`](guia/GUIA.md) tiene el flujo paso a paso y todas las reglas de edición (cada una viene de un error real). [`guia/CATALOGO-ESCENAS.md`](guia/CATALOGO-ESCENAS.md) lista las animaciones y [`guia/MEDIDAS-ZONA-SEGURA.md`](guia/MEDIDAS-ZONA-SEGURA.md) las medidas exactas. Si quieres que edite distinto, díselo a Claude.
+[`guia/GUIA.md`](guia/GUIA.md) tiene el flujo paso a paso y todas las reglas de edición (cada una viene de un error real). [`guia/ESTILOS.md`](guia/ESTILOS.md) explica los seis aspectos y cuándo va cada uno. [`guia/CATALOGO-ESCENAS.md`](guia/CATALOGO-ESCENAS.md) lista las animaciones y [`guia/MEDIDAS-ZONA-SEGURA.md`](guia/MEDIDAS-ZONA-SEGURA.md) las medidas exactas. Si quieres que edite distinto, díselo a Claude.
 
 ## Licencia
 

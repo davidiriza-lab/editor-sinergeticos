@@ -2,10 +2,15 @@
 
 Generado leyendo el motor (`estilo-cine/cine.js`). En `escenas.json` cada escena es un objeto: `{"visual": "<nombre>", "tema": "claro|oscuro", "trans": "whip|glitch|flash|zoom|drop|pan", "grupos": […], …}` más los campos de la escena o de las capas que quieras sobre ella. Los tiempos (`en`, `fin`, `escribe`…) son **segundos del video final**; sácalos de `voz/palabras.txt`.
 
+**Texto de cada escena** (`grupos › lineas`): cada línea empieza con un signo que dice cómo se pinta. Sin signo = línea grande · `-` línea chica · `^` **palabra clave** (cada aspecto la pinta a su manera: `ESTILOS.md`) · `*` marcatextos · `~` solo contorno. `"palabra|se ve"` cambia cómo se escribe una palabra y `"palabra|"` la oculta. En un grupo, `"tam": 1.2` agranda ese texto.
+
+**Aspecto de todo el video:** `"estilo"` y `"acento"` junto a `"escenas"` (ver `ESTILOS.md`).
+
 ## 1. Escenas (`visual`)
 
 | `visual` | Qué es | Campos que lee |
 |---|---|---|
+| `fondo` | PANTALLAZO: el fondo del aspecto a pantalla completa y solo el texto de la escena, más grande. Para la frase más fuerte, entre dos tomas de la persona. `"color": "acento"` lo pinta del color de la marca; `"color": "#rrggbb"`, de otro. De 0.9 a 4 s; uno o dos por video; no abre el video. | `color`, `tema` |
 | `fluido` | Un solo mundo 3D con cámara que nunca se detiene, física de caída/rebote y desenfoque de movimiento (torres, contador, etiquetas). | `fluido` |
 | `logos` | Logos de redes/herramientas que aparecen (Instagram, TikTok, YouTube…) y se acomodan; opcional `link` y notificación. | `grupoIni`, `items`, `link`, `logo`, `notif`, `tins` |
 | `silueta` | Silueta de la persona que nadie ve («y nadie te ve»); imagen de apoyo `hf`. | `hf` |

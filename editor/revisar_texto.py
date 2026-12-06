@@ -18,7 +18,7 @@ for e in C["escenas"]:
     for gp in e["grupos"]:
         ws = []
         for l in gp["lineas"]:
-            for tok in l.lstrip("-*~").split():
+            for tok in l.lstrip("-*~^").split():
                 if iw < len(W): ws.append((norm(tok.split("|")[-1] if "|" in tok else tok), W[iw])); iw += 1
         if not ws or gp.get("detras"): continue
         a, b = ws[0][1]["a"], ws[-1][1]["b"] + .4

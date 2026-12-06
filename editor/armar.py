@@ -13,6 +13,11 @@ P = os.path.abspath(sys.argv[1]); J = lambda f: os.path.join(P, f)
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KIT = json.load(open(os.path.join(RAIZ, "config", "kit.json"))) if os.path.exists(os.path.join(RAIZ, "config", "kit.json")) else {}
 spec = json.load(open(J("escenas.json"))); E = spec["escenas"]
+# aspecto del video (guia/ESTILOS.md): el del video manda; si no trae, el de la persona (config/kit.json); si no, «cine»
+ESTILOS = [k for f in (os.path.join(RAIZ, "estilo-cine", "estilos.json"), os.path.join(RAIZ, "config", "estilos.json")) if os.path.exists(f) for k in json.load(open(f, encoding="utf-8")) if not k.startswith("_")]
+ESTILO = spec.get("estilo") or KIT.get("estilo") or "cine"; ACENTO = spec.get("acento") or KIT.get("acento")
+if ESTILO not in ESTILOS: sys.exit(f"✗ el aspecto «{ESTILO}» no existe. Los que hay: {', '.join(ESTILOS)} (guia/ESTILOS.md)")
+if ACENTO and not re.fullmatch(r"#[0-9a-fA-F]{6}", ACENTO): sys.exit(f"✗ «acento» debe ser un color como #ff5a1f (llegó «{ACENTO}»)")
 W = json.load(open(J("voz/palabras.json")))
 mapa = json.load(open(J("corte/mapa.json")))["piezas"]; t, cortes = 0, []
 for a, b in mapa[:-1]: t += b - a; cortes.append(round(t, 3))
@@ -42,7 +47,7 @@ for k, e in enumerate(E):
         gp.setdefault("y", .76)
         ini = iw
         for l in gp["lineas"]:
-            for tok in l.lstrip("-*~").split():
+            for tok in l.lstrip("-*~^").split():
                 oye = tok.split("|")[0]
                 if iw >= len(W): errores.append(f"escena {k} grupo {gi}: sobra «{tok}» (ya no hay más voz)"); continue
                 if norm(oye.replace("_", "")) != norm(W[iw]["t"]) and norm(oye) not in norm(W[iw]["t"]) and norm(W[iw]["t"]) not in norm(oye):
@@ -64,7 +69,7 @@ ui = [(e["ui"]["en"], e["ui"]["fin"] + .3) for e in E if e["visual"] == "interfa
 cortes = [c for c in cortes if not any(a <= c <= b for a, b in ui)]   # nunca un corte dentro de una interfaz
 iw = 0
 for k, e in enumerate(E):
-    ini = W[min(iw, len(W) - 1)]["a"]; iw += sum(len(l.lstrip("-*~").split()) for gp in e["grupos"] for l in gp["lineas"])
+    ini = W[min(iw, len(W) - 1)]["a"]; iw += sum(len(l.lstrip("-*~^").split()) for gp in e["grupos"] for l in gp["lineas"])
     cerca = [c for c in cortes if abs(c - ini) <= .3]
     if k and cerca and "inicio" not in e: e["inicio"] = round(min(cerca, key=lambda c: abs(c - ini)), 3)
     if e.get("chips"): e["chips"].setdefault("y", 1070 / 1920)
@@ -79,7 +84,7 @@ COLA = .45
 TJ = J("tomas/tomas.json"); TOM = {t["id"]: t for t in json.load(open(TJ))} if os.path.exists(TJ) else {}
 starts, iw = [], 0
 for k, e in enumerate(E):
-    a0 = W[min(iw, len(W) - 1)]["a"]; iw += sum(len(l.lstrip("-*~").split()) for gp in e["grupos"] for l in gp["lineas"])
+    a0 = W[min(iw, len(W) - 1)]["a"]; iw += sum(len(l.lstrip("-*~^").split()) for gp in e["grupos"] for l in gp["lineas"])
     starts.append(e["inicio"] if e.get("inicio") is not None else (0 if k == 0 else a0))
 DURV = W[-1]["b"] + COLA; errT, avT = [], []
 tomas_t = []
@@ -111,9 +116,18 @@ for k, e in enumerate(E):
     e["toma"] = {**T, "id": X["id"], "dir": f"tomas/_frames/{nom}", "n": len(glob.glob(D + "/*.jpg"))}
     e["tema"] = "oscuro"; e["textoTema"] = "oscuro"
     for gp in e["grupos"]: gp.setdefault("velo", False)
+# ---------- 3b. pantallazos (escena `fondo`: el fondo del aspecto y solo el texto) ----------
+pant = [(k, starts[k], starts[k + 1] if k + 1 < len(E) else DURV) for k, e in enumerate(E) if e.get("visual") == "fondo"]
+for k, a_, b_ in pant:
+    if b_ - a_ < .9: errT.append(f"escena {k} ({a_:.2f} s): el pantallazo dura solo {b_ - a_:.2f} s (mínimo 0.9): júntalo con el texto de al lado")
+    if b_ - a_ > 4: avT.append(f"escena {k}: el pantallazo se queda {b_ - a_:.1f} s solo con texto: pasa de 4 s y se siente quieto. Pártelo o regresa a la persona")
+    if k == 0: avT.append("el video abre con un pantallazo: abre mejor con la persona (el gancho se dice a cámara)")
+    if E[k].get("color") not in (None, "acento") and not re.fullmatch(r"#[0-9a-fA-F]{6}", str(E[k]["color"])): errT.append(f"escena {k}: «color» del pantallazo es \"acento\" o un color como #ff5a1f")
+    for gp in E[k]["grupos"]: gp["velo"] = False; gp.setdefault("tam", 1.25)   # solo hay texto: va más grande
+if pant and sum(b_ - a_ for _, a_, b_ in pant) > .35 * DURV: avT.append(f"los pantallazos ocupan {sum(b_ - a_ for _, a_, b_ in pant) / DURV * 100:.0f} % del video: que la persona se vea la mayor parte del tiempo")
 if avT: print("\n".join("  ⚠ " + x for x in avT))
 if errT:
-    print("✗ tomas de apoyo:"); print("\n".join("  " + x for x in errT)); sys.exit(1)
+    print("✗ tomas de apoyo y pantallazos:"); print("\n".join("  " + x for x in errT)); sys.exit(1)
 if tomas_t:   # una toma de apoyo tapa los saltos de corte de la persona: ahí no hay efecto de corte
     cortes = [c for c in cortes if not any(a_ - .05 <= c <= b_ + .05 for a_, b_ in tomas_t)]
     if tomas_t and sum(b_ - a_ for a_, b_ in tomas_t) > .6 * DURV: print(f"  ⚠ las tomas de apoyo ocupan {sum(b_ - a_ for a_, b_ in tomas_t) / DURV * 100:.0f} % del video: que la persona se vea la mayor parte del tiempo")
@@ -126,5 +140,7 @@ cfg = {
     "cortes": cortes, "cortesFx": spec.get("cortesFx", False), "marcas": {"impacto": -9, "tap": -9}, "sfx_auto": False, "sfx": [],
     "logos": spec.get("logos", {}), "escenas": E,
 }
+if ESTILO != "cine": cfg["estilo"] = ESTILO
+if ACENTO: cfg["acento"] = ACENTO
 json.dump(cfg, open(J("cine.json"), "w"), ensure_ascii=False, indent=1)
-print(f"✓ cine.json · {len(E)} escenas · {len(W)} palabras cuadran con la voz · {len(cortes)} uniones de toma · {n} cuadros")
+print(f"✓ cine.json · aspecto «{ESTILO}»{' con acento ' + ACENTO if ACENTO else ''} · {len(E)} escenas · {len(W)} palabras cuadran con la voz · {len(cortes)} uniones de toma · {n} cuadros")

@@ -33,17 +33,25 @@ if (cfg.persona && ES > 1) {
   if (n4 < cfg.persona.n) { console.error(`✗ faltan los cuadros 4K (${PF.cuadros}: ${n4}/${cfg.persona.n}). Este editor entrega en 1080x1920: usa el perfil redes.`); process.exit(1); }
 }
 console.log(`  perfil: ${PF.nombre} → ${W * ES}x${H * ES}`);
+// aspecto del video: estilos.json («cine» si no se pide otro); "acento" cambia el color de la palabra clave
+const ESTILOS = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'estilos.json')));
+const propios = path.join(RAIZ, 'config', 'estilos.json');   // aspectos de la persona: no se pierden al actualizar el editor
+if (fs.existsSync(propios)) Object.assign(ESTILOS, JSON.parse(fs.readFileSync(propios)));
+const nEstilo = opt('--estilo') || cfg.estilo || 'cine', nombresEstilo = Object.keys(ESTILOS).filter(k => k[0] !== '_');
+if (!nombresEstilo.includes(nEstilo)) { console.error(`✗ el aspecto "${nEstilo}" no existe (usa: ${nombresEstilo.join(', ')})`); process.exit(1); }
+if (cfg.acento && !/^#[0-9a-f]{6}$/i.test(cfg.acento)) { console.error(`✗ "acento" debe ser un color como #ff5a1f (llegó "${cfg.acento}")`); process.exit(1); }
+const estilo = { ...ESTILOS.cine, ...ESTILOS[nEstilo], ...(cfg.acento ? { acentoColor: cfg.acento } : {}) };   // lo que un aspecto no define se toma de «cine» (cada bloque completo: titulo, acento, tinta…)
 const voz = JSON.parse(fs.readFileSync(path.join(proy, 'voz/palabras.json')));
 const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9ñ]/g, '');
 const limpio = s => s.replace(/[.,;:…]+$/u, '').replace(/^[¿¡]+/, '');
 
 // ---- asignar cada palabra del guion visual a su palabra de la voz ----
 let iw = 0;
-const ESTILO = { '-': 'chico', '*': 'resalte', '~': 'contorno' };
+const ESTILO = { '-': 'chico', '*': 'resalte', '~': 'contorno', '^': 'acento' };
 const escenas = cfg.escenas.map(s => ({
   ...s,
   grupos: s.grupos.map(gp => ({
-    y: gp.y, x: gp.x, lim: gp.lim, velo: !!gp.velo, detras: !!gp.detras, a0: voz[iw] ? voz[iw].a : 0,
+    y: gp.y, x: gp.x, lim: gp.lim, tam: gp.tam, velo: !!gp.velo, detras: !!gp.detras, a0: voz[iw] ? voz[iw].a : 0,
     lineas: gp.lineas.map(l => {
       const estilo = ESTILO[l[0]] || 'grande', txt = ESTILO[l[0]] ? l.slice(1) : l;
       return {
@@ -58,6 +66,8 @@ const escenas = cfg.escenas.map(s => ({
     }).filter(l => l.palabras.length),  // un grupo puede quedar oculto entero (lo dibuja otra capa, p. ej. el anillo)
   })),
 }));
+// --muestra (editar.py estilos): la última línea de cada texto se pinta como palabra clave, para que se vea cómo la trata cada aspecto
+if (args.includes('--muestra')) for (const s of escenas) for (const gp of s.grupos) if (gp.lineas.length > 1 && !gp.lineas.some(l => l.estilo === 'acento') && gp.lineas.at(-1).estilo === 'grande') gp.lineas.at(-1).estilo = 'acento';
 if (iw !== voz.length) console.warn(`  ⚠ el guion visual usa ${iw} palabras y la voz tiene ${voz.length}`);
 const dur = voz.at(-1).b + (cfg.cola ?? .8);
 escenas.forEach((s, i) => {
@@ -76,12 +86,12 @@ escenas.forEach(s => { if (s.tel && s.tel.dedos) s.tel = { ...s.tel, dedos: `${r
 const EDIT = { modo, escenas, dur, fps, handle: cfg.handle, nombre: cfg.nombre, hfDir: `${rel}/hf`, marca: { impacto: marca('impacto'), tap: marca('tap') }, cortes: cfg.cortes || [], cortesFx: cfg.cortesFx ?? true,
   persona: cfg.persona ? { cuadros: `${rel}/${ES > 1 ? PF.cuadros : cfg.persona.cuadros}`, mascaras: `${rel}/${cfg.persona.mascaras}`, n: cfg.persona.n, fondo: cfg.persona.fondo || 'real', crudos: `${rel}/${cfg.persona.crudos || 'cuadros'}`,
     bajar: cfg.persona.bajar || 0, zoomAlt: cfg.persona.zoomAlt ?? 1.13, fondoImg: cfg.persona.fondoImg || null } : null,
-  bio: cfg.bio || null, anillos: cfg.anillos || [], titular: cfg.titular || null, top5: cfg.top5 || null,
+  estilo, etiqueta: opt('--etiqueta'), bio: cfg.bio || null, anillos: cfg.anillos || [], titular: cfg.titular || null, top5: cfg.top5 || null,
   logos: Object.fromEntries(Object.entries(cfg.logos || {}).map(([k, v]) => [k, `${rel}/${v}`])),
   imagenes: Object.fromEntries(Object.entries(cfg.imagenes || {}).map(([k, v]) => [k, `${rel}/${v}`])) };
 
 // ---- servidor local (los módulos ES no cargan desde file://) ----
-const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json' };
+const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json', '.woff2': 'font/woff2' };
 const srv = http.createServer((req, res) => {
   const f = path.join(RAIZ, decodeURIComponent(req.url.split('?')[0]));
   if (req.url === '/favicon.ico') { res.writeHead(204); return res.end(); }   // el navegador lo pide solo; sin esto sale un aviso 404 que asusta
@@ -109,7 +119,7 @@ const fin = async () => { await browser.close(); srv.close(); };
 
 if (opt('--stills')) {
   for (const t of opt('--stills').split(',').map(Number)) {
-    const f = path.join(proy, 'salida', `${modo}${ES > 1 ? '_' + nPerfil : ''}_${t.toFixed(2)}.png`); fs.writeFileSync(f, await cuadro(t, 'png')); console.log(f);
+    const f = path.join(proy, 'salida', `${modo}${ES > 1 ? '_' + nPerfil : ''}${opt('--estilo') ? '_' + nEstilo : ''}_${t.toFixed(2)}.png`); fs.writeFileSync(f, await cuadro(t, 'png')); console.log(f);
   }
   await fin(); process.exit(0);
 }

@@ -1,6 +1,6 @@
-# Guía para Claude · Editor Sinergéticos (estilo Cinematic 3D Motion)
+# Guía para Claude · Editor Sinergéticos
 
-> Léela COMPLETA antes de editar un video. Explica qué es este estilo, cómo se hace con el editor automático y todas las reglas
+> Léela COMPLETA antes de editar un video. Explica qué hace este editor, cómo se usa paso a paso y todas las reglas
 > aprendidas editando cientos de reels (cada una nació de un error real). Rutas relativas a la carpeta del editor.
 
 ## Qué es
@@ -9,6 +9,8 @@ piel muy sutil; el texto aparece **palabra por palabra** con la voz (línea chic
 guion, tarjetas, chips con palomita, embudo, contador…) que ilustran lo que dice. Encima: textura de película (grano fino, leve
 separación RGB, viñeta), transiciones rápidas, **música siempre por debajo de la voz**, efectos de sonido en los golpes y un **CTA**.
 Ritmo: algo cambia cada 1–3 s, nunca más de 0.3 s quieto.
+
+Ese look es el aspecto `cine` (Cinematic 3D Motion, el original). El editor trae **seis aspectos**: cambian la letra, los colores y cómo se pinta la palabra clave; el flujo, las animaciones y las reglas de esta guía son los mismos en los seis. **Cuál usar y cómo elegirlo con la persona: `guia/ESTILOS.md`** (léela antes del plan).
 
 ## Lo que NUNCA se hace (la persona lo pidió así)
 1. **Nunca quitar el fondo a la persona ni recortar su silueta** para meter algo «detrás de ella» (logos, objetos, íconos, imágenes, copias suyas, texto gigante). Se ve raro y «frito»: el borde del recorte y el halo delatan el truco. **El fondo siempre es el real.** Lo que quieras mostrar va **encima** (tarjetas, chips, números, letreros) por debajo de la barbilla, o en una escena aparte a pantalla completa; nunca detrás. `armar.py` rechaza `"detras"`, `fondos`, `lluvia` y `clones`.
@@ -50,7 +52,7 @@ Elige SIEMPRE la forma más sencilla que cumpla el resultado. Que la compu no se
 3. **Calidad suficiente, no extrema.** El video se entrega en **1080 × 1920** (el estándar de Instagram). Si el crudo viene en 4K, el editor saca solo una copia ligera para trabajar. No subas FPS ni resolución «por si acaso».
 4. **Prueba barato, arma caro una sola vez.** Primero `editar.py fotos` (unos cuadros), corrige, y **solo entonces** el video completo. Nunca renderices el video entero para probar un cambio de color.
 5. **Animaciones con medida.** Pocas piezas bien puestas valen más que muchas: máximo 1–2 elementos animados a la vez, una animación por idea que ella dice, mucho espacio libre. Las 3D pesadas, con moderación.
-6. **Estética cuidada (lo que SÍ se nota):** una sola paleta y tipografía en todo el video · texto grande y legible con buen contraste · movimiento suave (entrar y salir con calma, nada brusco) · todo dentro de la zona segura y alineado · sin elementos pegados al borde · textos cortos (máx. 2 líneas) · transiciones pocas y limpias · la persona siempre es lo principal.
+6. **Estética cuidada (lo que SÍ se nota):** un solo aspecto en todo el video (su paleta y su letra; no se mezclan) · texto grande y legible con buen contraste · movimiento suave (entrar y salir con calma, nada brusco) · todo dentro de la zona segura y alineado · sin elementos pegados al borde · textos cortos (máx. 2 líneas) · transiciones pocas y limpias · la persona siempre es lo principal.
 7. **Cuánto tarda:** en una Mac con chip Apple, un reel de 1 minuto se arma en unos 2–3 minutos; las animaciones 3D lo alargan. **En Windows tarda varias veces más** (no usa el chip de Apple): avísalo desde el inicio. Mide el primer video y dile a la persona el tiempo real.
 8. **Si la compu va lenta:** cierra otros programas pesados, usa menos animaciones 3D, y pásale el trabajo largo para cuando no la use.
 9. **Ruta corta para ideas de animación:** si te pide algo que no está en el menú, no construyas nada nuevo de golpe: combina piezas del catálogo (por ejemplo `tecleo` + `chips` + `cuenta`); solo crea una escena nueva si de verdad no hay otra forma y se lo explicas.
@@ -65,8 +67,9 @@ Desde la carpeta del editor, con su Python (`PY`): `.venv/bin/python` en Mac, `.
 | 1c | `editar.py cuadros <nombre> <id\|crudo> <desde> <hasta> [paso]` | Cuadros densos de un tramo (hasta 24 por segundo) para ver cada fotograma de una toma o del testimonio |
 | 2 | *(tú, con la persona)* | Revisas `crudo.txt`, eliges la **última toma completa** de cada frase (`editar.py ver <nombre> <desde> <hasta>` muestra las palabras con tiempo) y muestras el PLAN |
 | 3 | `editar.py cortar <nombre>` | Si el crudo es **4K vertical**, primero saca **una sola vez** una copia ligera en 1080 (con el chip de video en Mac) y todo lo demás lee esa copia: volver a cortar tarda segundos. Corta, pasa HDR a color normal y corre los **filtros de corte** (abajo). Deja `voz/palabras.json`, `voz/palabras.txt` y, la primera vez, `escenas.json` con los subtítulos YA coherentes con la voz |
-| 4 | *(tú)* | Añades las animaciones a `escenas.json` (`CATALOGO-ESCENAS.md`). Si volviste a cortar y quieres empezarlo de cero: `editar.py base <nombre>` (borra las animaciones que tuviera) |
-| 5 | `editar.py fotos <nombre> 3,12.5,40` | Cuadros de prueba (PNG) de cortes, escenas y CTA; mírelos antes del render |
+| 3b | `editar.py estilos <nombre> [segundo]` | **Para elegir el aspecto viendo:** el mismo cuadro de SU video en los seis aspectos, en una hoja (`salida/estilos.jpg`). Ábrela, enséñasela y anota el elegido en `escenas.json` (`"estilo"`). Si ya tiene uno en `config/kit.json`, sáltate este paso |
+| 4 | *(tú)* | Añades las animaciones a `escenas.json` (`CATALOGO-ESCENAS.md`) y marcas la **palabra clave** de los textos que la tengan (línea con `^`). Si volviste a cortar y quieres empezarlo de cero: `editar.py base <nombre>` (borra las animaciones que tuviera) |
+| 5 | `editar.py fotos <nombre> 3,12.5,40` | Cuadros de prueba (PNG) de cortes, escenas y CTA; mírelos antes del render. Si cambiaste `escenas.json`, salen ya con lo nuevo |
 | 6 | `editar.py terminar <nombre>` | **Solo la primera vez.** Piel + máscara → arma → render (guardado en **bloques de 2 s**) → audio y música → **7 revisiones automáticas** → evidencia para los **3 revisores independientes** |
 | 7 | `editar.py arreglar <nombre> 5.8-6.4,17.5-17.7` | **Cada corrección.** Rehace SOLO los bloques de 2 s de esos segundos (y los que cambiaron aunque no los nombres: el editor compara escenas, cortes y código), revisa **primero esos bloques y luego el video completo** (lo que no cambió ya estaba leído) y prepara **un solo** revisor de la corrección. Unos 30–60 s en vez de rehacer todo. Si cambiaste tramos, corre antes `cortar`: `arreglar` detecta desde dónde se recorrió el video y rehace solo de ahí al final |
 | 8 | `editar.py revisores <nombre>` | Si solo quieres regenerar la evidencia y las instrucciones de los revisores independientes |
@@ -77,6 +80,7 @@ hay que repetir uno.
 ## Antes de empezar (siempre)
 1. Pregunta **una sola vez**: **música** (carpeta `musica/` con canciones; si no hay, sale sin música), **duración máxima**, nombres propios
    (se guardan en `config/kit.json › nombres` para que Whisper los escriba bien) y **la palabra del CTA** ("comenta INFO").
+   El **aspecto** no se pregunta aquí con una lista: lo propones tú en el plan y se elige viendo (`ESTILOS.md`).
 2. `editar.py nuevo` y **lee TODO `crudo.txt`**. Cada línea es una frase con su volumen en dB y marcas:
    - `retoma_de_N`: la frase se repite después (la persona repitió la toma). Casi siempre quieres la ÚLTIMA.
    - `repite_adentro`: la misma frase está dos o tres veces DENTRO de un mismo bloque. Whisper de corrido junta las repeticiones:

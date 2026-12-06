@@ -25,7 +25,7 @@ iw, ev, trans, grupos, escs = 0, [0.0], [], [], []
 for k, e in enumerate(C["escenas"]):
     gs = []
     for gp in e["grupos"]:
-        n = sum(len(l.lstrip("-*~").split()) for l in gp["lineas"]); ws = W[iw:iw + n]; iw += n
+        n = sum(len(l.lstrip("-*~^").split()) for l in gp["lineas"]); ws = W[iw:iw + n]; iw += n
         if ws: gs.append((ws[0]["a"], ws[-1]["b"], gp)); ev.append(ws[0]["a"])
     a = (e.get("inicio") if e.get("inicio") is not None else (gs[0][0] if gs else None)); fin = gs[-1][1] if gs else None
     if a is not None: ev.append(a); escs.append((k, a, fin, e))

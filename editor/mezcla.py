@@ -49,7 +49,7 @@ fin_antes = lambda t: max([w["b"] for w in W if w["b"] <= t + .05] or [0])
 for k, e in enumerate(C["escenas"]):
     ini = W[i]["a"] if i < len(W) else DUR
     if k and e.get("trans"): fx.append([max(ini - .22, fin_antes(ini) + .03), "whoosh_rapido.mp3", .2])
-    i += sum(len(l.lstrip("-*~").split()) for gp in e["grupos"] for l in gp["lineas"])
+    i += sum(len(l.lstrip("-*~^").split()) for gp in e["grupos"] for l in gp["lineas"])
     for it in (e.get("chips") or {}).get("items", []): fx.append([it["en"], "tic.mp3", .32])
     N = e.get("notifs") or {}
     if "impulsar" in N: fx.append([N["impulsar"] + .35, "tic.mp3", .4])

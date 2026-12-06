@@ -65,6 +65,7 @@ Pregúntale **en un solo mensaje**, con palabras simples, y con sus respuestas c
 - `cambia`: correcciones de palabras que se oyen mal (`{"cernio": "Zernio"}`); se va llenando con el uso.
 - `musica`: una carpeta o un archivo con canciones que tenga derecho a usar. Vacío = usa la carpeta `musica/` del editor; si no hay canciones, el video sale sin música.
 - `piel`: déjalo así. Es el filtro aprobado (muy sutil).
+- **No preguntes aquí por el aspecto de sus videos.** Se elige con su primer video, viéndolo (`guia/ESTILOS.md`); cuando lo elija, se guarda aquí como `"estilo"` y, si tiene color de marca, `"acento": "#rrggbb"`.
 
 ### La voz completa (se ofrece, no se impone)
 

@@ -21,6 +21,16 @@ const eSine = k => -(Math.cos(Math.PI * k) - 1) / 2;
 const bump = (d, w) => Math.exp(-(d * d) / (2 * w * w));
 const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const FONT = '"Helvetica Neue", Helvetica, Arial, sans-serif';
+// ---------- aspecto del video (estilo-cine/estilos.json; render.mjs manda el elegido en E.estilo). Sin aspecto, es «cine» ----------
+let ST = { acento: { modo: 'color', color: '#f0c35a' }, resalte: '#f3e300', tinta: { claro: '#262626', oscuro: '#e9e9e9' }, base: { claro: '#e6e2d8', oscuro: '#040404' },
+  papel: ['#f1eee7', '#e3dfd5', '#c9c4b8'], noche: ['#1c1c1e', '#0b0b0c', '#030303'], textura: 'papel', grano: 1, rgb: 1, motas: true, quemaduras: true };
+const fnt = (st, tam) => `${st.cursiva ? 'italic ' : ''}${st.peso} ${tam}px ${st.familia || FONT}`;
+const rgbDe = c => { const n = parseInt(c.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
+const lum = c => { const [r, v, a] = rgbDe(c); return (.299 * r + .587 * v + .114 * a) / 255; };
+const tono = (c, k) => '#' + rgbDe(c).map(x => Math.round(k > 0 ? x + (255 - x) * k : x * (1 + k)).toString(16).padStart(2, '0')).join('');  // k > 0 aclara, k < 0 oscurece
+const rgba = (c, a) => `rgba(${rgbDe(c).join(',')},${a})`;
+const sobre = c => lum(c) > .55 ? '#101010' : '#ffffff';  // tinta que se lee encima de un color
+const legible = (c, tema) => { for (let k = 0; k < 8 && (tema === 'claro' ? lum(c) > .42 : lum(c) < .5); k++) c = tono(c, tema === 'claro' ? -.12 : .12); return c; };  // un color de marca muy oscuro (o muy claro) se acerca lo justo para leerse
 // zona segura de Instagram Reels medida en un iPhone (ver zona_segura.json)
 const ZS = HORIZ ? { arriba: 60, abajo: H - 60, derecha: W - 360, botonesDesde: H, lado: 100 } : { arriba: 270, abajo: 1530, derecha: 890, botonesDesde: 700, lado: 50 };
 const TS = HORIZ ? .95 : 1;  // escala del texto
@@ -640,8 +650,38 @@ function renderMoneda(s, t, lt) {
 // =====================================================================
 function papel(t) {
   const gr = g.createRadialGradient(W * .5, H * .45, 0, W * .5, H * .5, H * .7);
-  gr.addColorStop(0, '#f1eee7'); gr.addColorStop(.6, '#e3dfd5'); gr.addColorStop(1, '#c9c4b8');
+  gr.addColorStop(0, ST.papel[0]); gr.addColorStop(.6, ST.papel[1]); gr.addColorStop(1, ST.papel[2]);
   g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  if (ST.textura === 'cuadricula') rejilla(t, ST.tinta.claro, .085);
+}
+function rejilla(t, color, a) {  // cuadrícula fina de libreta, con los cruces marcados
+  const P = 90, o = (t * 6) % P;
+  g.save(); g.strokeStyle = rgba(color, a); g.lineWidth = 1.5; g.beginPath();
+  for (let x = W / 2 % P; x < W; x += P) { g.moveTo(x, 0); g.lineTo(x, H); }
+  for (let y = -P + o; y < H; y += P) { g.moveTo(0, y); g.lineTo(W, y); }
+  g.stroke(); g.fillStyle = rgba(color, a * 2.2);
+  for (let x = W / 2 % P; x < W; x += P) for (let y = -P + o; y < H; y += P) g.fillRect(x - 3, y - 3, 6, 6);
+  g.restore();
+}
+function noche(t) {  // fondo oscuro del aspecto: luz que se mueve despacio y un resplandor del color de acento desde abajo
+  const x = W * (.5 + .16 * Math.sin(t * .45)), y = H * (.4 + .06 * Math.cos(t * .33));
+  const gr = g.createRadialGradient(x, y, 0, W * .5, H * .5, H * .78);
+  gr.addColorStop(0, ST.noche[0]); gr.addColorStop(.55, ST.noche[1]); gr.addColorStop(1, ST.noche[2]);
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  if (ST.textura === 'cuadricula') rejilla(t, ST.tinta.oscuro, .07);
+  const r2 = g.createRadialGradient(W * .5, H * 1.08, 0, W * .5, H * 1.08, H * .62);
+  r2.addColorStop(0, rgba(ST.acento.color, .2 + .04 * Math.sin(t * .8))); r2.addColorStop(1, rgba(ST.acento.color, 0));
+  g.fillStyle = r2; g.fillRect(0, 0, W, H);
+}
+// PANTALLAZO: fondo del aspecto a pantalla completa, solo con el texto de la escena (una idea fuerte entre dos tomas de la persona).
+// escena = { visual:'fondo', tema:'claro|oscuro', color?: 'acento' | '#rrggbb', grupos }
+function renderFondo(s, t, lt) {
+  if (!s._color) return s.tema === 'claro' ? papel(t) : noche(t);
+  g.fillStyle = s._color; g.fillRect(0, 0, W, H);
+  const x = W * (.5 + .18 * Math.sin(t * .5)), y = H * (.42 + .08 * Math.cos(t * .37)), gr = g.createRadialGradient(x, y, 0, x, y, H * .8);
+  gr.addColorStop(0, 'rgba(255,255,255,.2)'); gr.addColorStop(.5, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(0,0,0,.2)');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  if (ST.textura === 'cuadricula') rejilla(t, sobre(s._color), .09);
 }
 function lineasVerticales(t, lt) {
   g.save();
@@ -690,7 +730,24 @@ const EST = {
   grande: { peso: 700, tam: 178, esp: -8 },
   resalte: { peso: 700, tam: 112, esp: -4 },
   contorno: { peso: 300, tam: 300, esp: -10 },
+  acento: { peso: 700, tam: 178, esp: -8 },  // palabra clave (línea que empieza con ^): cada aspecto la pinta a su manera
 };
+async function aplicaEstilo(S) {
+  if (!S) return;
+  ST = { ...ST, ...S, acento: { ...ST.acento, ...(S.acento || {}) } };
+  if (S.acentoColor) {  // color de la marca de la persona
+    ST.acento.color = ST.resalte = S.acentoColor; delete ST.acento.colorClaro; ST.marca = true;  // el color de la persona manda en fondo claro y oscuro
+    if (ST.papelAcento) { ST.papel = [tono(S.acentoColor, .14), S.acentoColor, tono(S.acentoColor, -.1)]; ST.base = { ...ST.base, claro: S.acentoColor }; }
+  }
+  if (ST.papelAcento) ST.acento.color = ST.resalte = S.acentoColor || ST.papel[1];
+  const B = { chico: { peso: 500, tam: 64, esp: -2 }, grande: { peso: 700, tam: 178, esp: -8 }, resalte: { peso: 700, tam: 112, esp: -4 } };
+  const mix = (b, o = {}) => { const k = o.escala ?? 1; return { familia: o.familia, peso: o.peso ?? b.peso, cursiva: !!o.cursiva, mayus: !!o.mayus, tam: b.tam * k, esp: o.esp != null ? o.esp * b.tam * k : b.esp * k }; };
+  EST.chico = mix(B.chico, S.chico); EST.grande = mix(B.grande, S.titulo); EST.resalte = mix(B.resalte, S.titulo);
+  EST.acento = mix(B.grande, { ...(S.titulo || {}), ...(S.acento || {}) });
+  const usa = [...new Set([EST.chico, EST.grande, EST.acento].filter(e => e.familia).map(e => fnt(e, 40)))];
+  await Promise.all(usa.map(f => document.fonts.load(f, 'Áñ¿a')));  // las fuentes del aspecto, antes de medir el texto
+}
+const esBarra = ln => ln.estilo === 'resalte' || (ln.estilo === 'acento' && ST.acento.modo === 'barra');
 function layout() {
   for (const s of E.escenas) for (const gp of s.grupos) {
     gp.estrecho = gp.y * H > ZS.botonesDesde - 120;
@@ -698,13 +755,15 @@ function layout() {
     let y = 0, maxw = 0;
     for (const ln of gp.lineas) {
       const st = EST[ln.estilo];
-      let tam = st.tam * TS;
-      const mide = sz => { g.font = `${st.peso} ${sz}px ${FONT}`; g.letterSpacing = `${st.esp * sz / st.tam}px`; return g.measureText(ln.palabras.map(p => p.txt).join(' ')).width; };
+      if (st.mayus) for (const p of ln.palabras) p.txt = p.txt.toLocaleUpperCase('es');
+      let tam = st.tam * TS * (gp.tam || 1);  // gp.tam: texto más grande o más chico en ese grupo (los pantallazos van a 1.25)
+      const mide = sz => { g.font = fnt(st, sz); g.letterSpacing = `${st.esp * sz / st.tam}px`; return g.measureText(ln.palabras.map(p => p.txt).join(' ')).width; };
       if (gp.detras && ln.estilo === 'grande') tam *= 1.2;
       let w = mide(tam); if (w > LIM) { tam *= LIM / w; w = mide(tam); }
       ln.tam = tam; ln.w = w; maxw = Math.max(maxw, w);
-      y += tam * (ln.estilo === 'chico' ? 1.0 : .9); ln.base = y; y += tam * .1;
-      let x = 0; g.font = `${st.peso} ${tam}px ${FONT}`; g.letterSpacing = `${st.esp * tam / st.tam}px`;
+      if (ln.estilo === 'acento' && ST.acento.modo === 'barra' && y > 0) y += tam * .12;  // aire entre la línea de arriba y la barra
+      y += tam * (ln.estilo === 'chico' ? 1.0 : .9); ln.base = y; y += tam * (ln.estilo === 'acento' && ST.acento.subraya ? .2 : .1);
+      let x = 0; g.font = fnt(st, tam); g.letterSpacing = `${st.esp * tam / st.tam}px`;
       const sp = g.measureText(' ').width;
       for (const p of ln.palabras) { p.x = x; p.w = g.measureText(p.txt).width; x += p.w + sp; }
     }
@@ -720,7 +779,10 @@ function dibujaGrupo(gp, t, tema) {
   const oy = clamp(H * gp.y - gp.alto / 2, ZS.arriba, ZS.abajo - gp.alto) - salida * 50;
   const zoom = 1 + vida * .022;
   g.save(); g.translate(cx, H * gp.y); g.scale(zoom, zoom); g.translate(-cx, -H * gp.y);
-  const color = tema === 'claro' ? '#262626' : '#e9e9e9';
+  const color = tema === 'claro' ? ST.tinta.claro : ST.tinta.oscuro;
+  const esc = E._escena, enAcento = esc && esc.visual !== 'persona' && (esc._color ? esc._color.toLowerCase() === ST.acento.color.toLowerCase() : !!ST.papelAcento && tema === 'claro');  // el fondo ya es del color de acento: la palabra clave va en tinta
+  const cAc0 = enAcento ? color : tema === 'claro' && ST.acento.colorClaro ? ST.acento.colorClaro : ST.acento.color;  // sobre fondo claro, un tono que sí contraste
+  const cAc = !enAcento && ST.marca && ST.acento.modo !== 'barra' ? legible(cAc0, tema) : cAc0;  // sobre una barra la tinta ya se elige sola
   if (gp.velo) {
     const a = clamp((t - gp.ini + .1) / .3) * (1 - salida), cy = oy + gp.alto / 2;
     g.save(); g.globalAlpha = a; g.filter = 'blur(40px)'; g.fillStyle = tema === 'claro' ? 'rgba(236,232,224,.88)' : 'rgba(0,0,0,.38)';  // con letra blanca el velo es sombra, no neblina (webinar Jorge, 5 nov)
@@ -728,10 +790,27 @@ function dibujaGrupo(gp, t, tema) {
   }
   for (const ln of gp.lineas) {
     const st = EST[ln.estilo];
-    g.font = `${st.peso} ${ln.tam}px ${FONT}`; g.letterSpacing = `${st.esp * ln.tam / st.tam}px`; g.textBaseline = 'alphabetic';
-    if (ln.estilo === 'resalte') { // marcatextos: una sola barra por línea, se dibuja de izquierda a derecha
+    g.font = fnt(st, ln.tam); g.letterSpacing = `${st.esp * ln.tam / st.tam}px`; g.textBaseline = 'alphabetic';
+    const barra = esBarra(ln), cBarra = ln.estilo === 'resalte' ? ST.resalte : cAc;
+    if (barra) { // marcatextos: una sola barra por línea, se dibuja de izquierda a derecha
       const kk = eOut(clamp((t - (ln.palabras[0].a - .05)) / .3));
-      if (kk > 0) { g.save(); g.globalAlpha = 1 - salida; g.fillStyle = '#f3e300'; g.fillRect(ox - 16, oy + ln.base - ln.tam * .86, (ln.w + 32) * kk, ln.tam * 1.06); g.restore(); }
+      if (kk > 0) {
+        g.save(); g.globalAlpha = 1 - salida; g.fillStyle = cBarra;
+        if (st.cursiva) { const yb = oy + ln.base + ln.tam * .2; g.transform(1, 0, -.16, 1, .16 * yb, 0); }  // con letra inclinada la barra se inclina igual
+        g.fillRect(ox - 16, oy + ln.base - ln.tam * .86, (ln.w + 32) * kk, ln.tam * 1.06); g.restore();
+      }
+    }
+    if (ln.estilo === 'acento' && ST.acento.subraya && !barra) { // subrayado de la palabra clave: se traza cuando termina de entrar
+      const u = ln.palabras.at(-1), kk = eOut(clamp((t - (u.a + .12)) / .35));
+      if (kk > 0) {
+        const x0 = ox - 4, x1 = ox + ln.w + 4, yy = oy + ln.base + ln.tam * .15, gr = Math.max(5, ln.tam * .04);
+        g.save(); g.globalAlpha = 1 - salida; g.strokeStyle = cAc; g.lineWidth = gr; g.lineCap = 'round'; g.beginPath();
+        if (ST.acento.subraya === 'mano') {
+          const N = 28, xf = lerp(x0, x1, kk);
+          for (let i = 0; i <= N; i++) { const x = lerp(x0, xf, i / N), q = (x - x0) / (x1 - x0), y = yy + Math.sin(q * 5.2 + .6) * gr * .5 - q * gr * .5; i ? g.lineTo(x, y) : g.moveTo(x, y); }
+        } else { g.lineCap = 'butt'; g.moveTo(x0, yy); g.lineTo(lerp(x0, x1, kk), yy); }
+        g.stroke(); g.restore();
+      }
     }
     for (const p of ln.palabras) {
       const k = eOut(clamp((t - (p.a - .07)) / .22));
@@ -746,9 +825,10 @@ function dibujaGrupo(gp, t, tema) {
         if (ln.estilo === 'contorno') {
           g.strokeStyle = '#f0c35a'; g.lineWidth = 3; g.shadowColor = 'rgba(255,190,80,.8)'; g.shadowBlur = 24; g.strokeText(p.txt, x, y + r * 10);
         } else {
-          g.fillStyle = ln.estilo === 'resalte' ? '#111' : color;
-          if (gp.sombra) { g.shadowColor = tema === 'claro' ? 'rgba(236,232,224,.9)' : 'rgba(0,0,0,.85)'; g.shadowBlur = 34; }
-          else if (tema !== 'claro') { g.shadowColor = 'rgba(255,255,255,.25)'; g.shadowBlur = 18; }
+          g.fillStyle = barra ? sobre(cBarra) : ln.estilo === 'acento' ? cAc : color;
+          if (barra) { /* sobre la barra no hace falta sombra */ }
+          else if (gp.sombra) { g.shadowColor = tema === 'claro' ? 'rgba(236,232,224,.9)' : 'rgba(0,0,0,.85)'; g.shadowBlur = 34; }
+          else if (tema !== 'claro') { g.shadowColor = ln.estilo === 'acento' ? rgba(cAc, .35) : 'rgba(255,255,255,.25)'; g.shadowBlur = 18; }
           g.fillText(p.txt, x, y + r * 10);
         }
       }
@@ -973,7 +1053,7 @@ async function pantallaTel(s, t, cam, baj) {
 }
 
 // con fondo real (pared clara) el texto va oscuro con halo claro
-const temaTexto = s => s.textoTema ? s.textoTema : s.visual === 'persona' && (s.fondo || (E.persona && E.persona.fondo)) === 'real' ? 'claro' : s.tema;
+const temaTexto = s => s.textoTema ? s.textoTema : s.visual === 'fondo' && s._color ? (lum(s._color) > .55 ? 'claro' : 'oscuro') : s.visual === 'persona' && (s.fondo || (E.persona && E.persona.fondo)) === 'real' ? 'claro' : s.tema;
 // Fondo real: se ve tu cuarto; el recorte solo sirve para meter el texto gigante entre el fondo y tú.
 async function renderPersonaReal(s, t, lt) {
   const [f, m] = await personaCuadro(t);
@@ -3203,10 +3283,12 @@ function renderRedesIA(s, t) {
   }
 }
 
-const VIS = { fluido: renderFluido, logos: renderLogos, silueta: renderSilueta, ojo: renderOjo, telefonos: renderTelefonos, moneda: renderMoneda, persona: renderPersona, prompt: renderPrompt, tripie: renderTripie, laptop: renderLaptop, censurados: renderCensurados, guion: renderGuion, clip: renderClip, contador: renderContador, tarjetas: renderTarjetas, chat: renderChat, herramienta: renderHerramienta, vscode: renderVSCode, napkin: renderNapkin, interfaz: renderInterfaz, icono3d: renderIcono3d, redesIA: renderRedesIA, toma: renderToma, celularIA: renderCelularIA };
+const VIS = { fondo: renderFondo, fluido: renderFluido, logos: renderLogos, silueta: renderSilueta, ojo: renderOjo, telefonos: renderTelefonos, moneda: renderMoneda, persona: renderPersona, prompt: renderPrompt, tripie: renderTripie, laptop: renderLaptop, censurados: renderCensurados, guion: renderGuion, clip: renderClip, contador: renderContador, tarjetas: renderTarjetas, chat: renderChat, herramienta: renderHerramienta, vscode: renderVSCode, napkin: renderNapkin, interfaz: renderInterfaz, icono3d: renderIcono3d, redesIA: renderRedesIA, toma: renderToma, celularIA: renderCelularIA };
 
 window.init = async (edit) => {
   E = edit; MODO = E.modo;
+  await aplicaEstilo(E.estilo);
+  for (const s of E.escenas) if (s.visual === 'fondo' && s.color) s._color = s.color === 'acento' ? ST.acento.color : s.color;
   const faltan = [];
   if (MODO === 'hf') for (const s of E.escenas) { try { IMG[s.hf] = await loadImg(`${E.hfDir}/${s.hf}.png`); } catch (e) { faltan.push(e); } }
   for (const [n, src] of Object.entries(E.imagenes || {})) { try { IMG[n] = await loadImg(src); } catch (e) { faltan.push(e); } }
@@ -3241,16 +3323,21 @@ window.render = async (t) => {
   const s = E.escenas[i], lt = t - s.ini;
   E._escena = s;
   g.setTransform(1, 0, 0, 1, 0, 0); g.filter = 'none'; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.shadowColor = 'transparent';
-  g.fillStyle = s.tema === 'claro' ? '#e6e2d8' : '#040404'; g.fillRect(0, 0, W, H);
+  g.fillStyle = s.tema === 'claro' ? ST.base.claro : ST.base.oscuro; g.fillRect(0, 0, W, H);
   await VIS[s.visual](s, t, lt);
   if (s.pelicula) pelicula(t);
   tarjetaBio(t); anillos(t); titular(t); letreroPixel(s, t); chipsLista(s, t); cronometro(s, t); selloClaude(s, t); cuentaGrande(s, t); ondaAudio(s, t); appsTachadas(s, t); demoNotebook1(s, t); demoNotebook2(s, t); barraPrompt(s, t); ventanaTop5(t); listaHerramientas(s, t); tecleo(s, t); preguntaIG(s, t);
   invitacion(s, t); notifsFB(s, t); ordenPasos(s, t); embudo(s, t); versus(s, t); hojaBlanco(s, t);
   for (const gp of s.grupos) if (!(gp.detras && s.visual === 'persona')) dibujaGrupo(gp, t, temaTexto(s));
   iconoHerramienta(s, t); interfaces(s, t);
-  motas(t, s.tema);
-  quemaduras(t);
-  const f = efectos(t, s.tema);
+  if (ST.motas) motas(t, s.tema);
+  if (ST.quemaduras) quemaduras(t);
+  if (E.etiqueta) {  // nombre del aspecto en las muestras (editar.py estilos)
+    g.save(); g.font = `700 46px ${FONT}`; g.letterSpacing = '0px'; const w = g.measureText(E.etiqueta).width;
+    g.fillStyle = 'rgba(0,0,0,.82)'; g.beginPath(); g.roundRect(ZS.lado, ZS.arriba, w + 64, 92, 46); g.fill();
+    g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText(E.etiqueta, ZS.lado + 32, ZS.arriba + 49); g.restore();
+  }
+  const f = efectos(t, s.tema); f.grain *= ST.grano; f.rgb *= ST.rgb; f.vig *= ST.vineta ?? 1;
   U.time.value = t; U.rgb.value = f.rgb; U.glitch.value = f.glitch; U.zoomBlur.value = f.zoomBlur; U.dir.value.set(f.dx, f.dy);
   U.flash.value = f.flash; U.grain.value = f.grain; U.vig.value = f.vig; U.dark.value = f.dark; U.zoom.value = f.zoom; U.pan.value.set(f.px, f.py); U.leak.value = f.leak;
   tex2.needsUpdate = true;

@@ -12,6 +12,8 @@ Uso (desde la raíz del sistema):  .venv/bin/python editor/editar.py <paso> ...
   preparar <nombre>          cuadros + máscara de la persona + filtro de piel (suave, ojeras solo difuminadas)
   armar <nombre>             escenas.json → cine.json y revisa que cada línea de texto coincida con la voz
   fotos <nombre> t1 t2 …     cuadros de prueba (PNG) para mirarlos antes del render
+  estilos <nombre> [segundo] el MISMO cuadro del video en cada aspecto (cine, editorial, cálido, impacto, color, técnico), en una sola
+                             hoja → proyectos/<nombre>/salida/estilos.jpg (para que la persona elija viendo su propio video)
   render <nombre>            render del video (sin audio)
   mezcla <nombre>            voz limpia + música bajo la voz + efectos → "Video editado - <original>.mp4" junto al original
   revisar <nombre>           TODOS los revisores automáticos: cuadro por cuadro (imagen, destellos, audio), texto sobre la cara, audio final,
@@ -232,7 +234,8 @@ def base(nombre):
         sig = grupos[k + 1][0] if k + 1 < len(grupos) else None
         if sig is None or n >= 12 or W[sig]["a"] - W[grupos[k][-1]]["b"] > .55:
             escenas.append({"visual": "persona", "tema": "claro", "grupos": cur}); cur, n = [], 0
-    json.dump({"escenas": escenas}, open(os.path.join(P, "escenas.json"), "w"), ensure_ascii=False, indent=1)
+    ej = os.path.join(P, "escenas.json"); antes = json.load(open(ej)) if os.path.exists(ej) else {}
+    json.dump({**{k: antes[k] for k in ("estilo", "acento") if antes.get(k)}, "escenas": escenas}, open(ej, "w"), ensure_ascii=False, indent=1)   # el aspecto elegido se conserva
     print(f"✓ proyectos/{nombre}/escenas.json · {len(escenas)} escenas · {len(out)} textos · {len(W)} palabras. Añade animaciones (guia/GUIA.md), prueba con editar.py fotos y corre editar.py terminar {nombre}")
 
 
@@ -341,8 +344,42 @@ def armar(nombre):
 
 def fotos(nombre, tiempos):
     P = proyecto(nombre)
-    if not os.path.exists(os.path.join(P, "cine.json")): armar(nombre)
+    cj, ej = os.path.join(P, "cine.json"), os.path.join(P, "escenas.json")
+    if not os.path.exists(cj) or os.path.getmtime(ej) > os.path.getmtime(cj): armar(nombre)   # si cambiaste escenas.json, las fotos salen de lo nuevo
     run(["node", "estilo-cine/render.mjs", P, "--stills", ",".join(tiempos)])
+
+
+def estilos(nombre, seg=None):
+    """El mismo cuadro del video en cada aspecto, en una sola hoja: la persona elige viendo SU video, no una descripción."""
+    P = proyecto(nombre)
+    if not glob.glob(os.path.join(P, "cuadros_pro", "*.jpg")): preparar(nombre)
+    armar(nombre)
+    C = json.load(open(os.path.join(P, "cine.json"))); W = json.load(open(os.path.join(P, "voz", "palabras.json")))
+    if seg is None:   # el texto de dos líneas que más tiempo se queda completo en pantalla (para verlo entero, no a medio entrar)
+        iw, mejor = 0, (0, W[min(3, len(W) - 1)]["a"] + .3)
+        for e in C["escenas"]:
+            for gp in e["grupos"]:
+                n = sum(len(l.lstrip("-*~^").split()) for l in gp["lineas"])
+                if n and len(gp["lineas"]) > 1 and e.get("visual") == "persona":
+                    ult = W[iw + n - 1]["a"]; quieto = (W[iw + n]["a"] if iw + n < len(W) else W[-1]["b"] + .4) - ult
+                    if quieto > mejor[0]: mejor = (quieto, ult + min(.4, quieto * .6))
+                iw += n
+        seg = mejor[1]
+    seg = float(seg); ES = {}
+    for f in (os.path.join(RAIZ, "estilo-cine", "estilos.json"), os.path.join(RAIZ, "config", "estilos.json")):   # los de fábrica y los propios de la persona
+        if os.path.exists(f): ES.update(json.load(open(f, encoding="utf-8")))
+    nombres = [k for k in ES if not k.startswith("_")]
+    fotos_ = []
+    for k in nombres:
+        run(["node", "estilo-cine/render.mjs", P, "--estilo", k, "--etiqueta", ES[k].get("nombre", k), "--muestra", "--stills", f"{seg:.2f}"])
+        fotos_.append(os.path.join(P, "salida", f"codigo_{k}_{seg:.2f}.png"))
+    col = 3; hoja = os.path.join(P, "salida", "estilos.jpg")
+    filtro = "".join(f"[{i}]scale=540:960[v{i}];" for i in range(len(fotos_))) + "".join(f"[v{i}]" for i in range(len(fotos_))) + \
+        f"xstack=inputs={len(fotos_)}:layout=" + "|".join(f"{(i % col) * 540}_{(i // col) * 960}" for i in range(len(fotos_))) + ":fill=black"
+    run(["ffmpeg", "-v", "error", "-y"] + [x for f in fotos_ for x in ("-i", f)] + ["-filter_complex", filtro, "-frames:v", "1", "-q:v", "3", hoja])
+    for f in fotos_: os.remove(f)
+    print(f"✓ {hoja}\n  El segundo {seg:.2f} del video en cada aspecto: " + " · ".join(ES[k].get('nombre', k) for k in nombres) +
+          f".\n  Ábrela, enséñasela a la persona y pon el que elija en proyectos/{nombre}/escenas.json: \"estilo\": \"<nombre en minúsculas, sin acento>\"")
 
 
 BLQ = lambda P: os.path.join(P, "salida", "_bloques_redes")
@@ -455,7 +492,7 @@ def revisores(nombre, rangos=None):
     for a, b in piezas[:-1]: t += b - a; cortes.append(t)
     iw, ini_esc, mid = 0, [], []
     for e in C["escenas"]:
-        n = sum(len(l.lstrip("-*~").split()) for gp in e["grupos"] for l in gp["lineas"]); ws = W[iw:iw + n]; iw += n
+        n = sum(len(l.lstrip("-*~^").split()) for gp in e["grupos"] for l in gp["lineas"]); ws = W[iw:iw + n]; iw += n
         if ws: ini_esc.append(ws[0]["a"] + .3); mid.append((ws[0]["a"] + ws[-1]["b"]) / 2)
     if rangos:
         ts = sorted({round(x, 2) for a, b in rangos for x in np.arange(max(0, a - .4), min(dur, b + .4), .1)})
@@ -503,7 +540,7 @@ def revisores(nombre, rangos=None):
 
 def huella_codigo():
     import hashlib; h = hashlib.md5()
-    for f in sorted(glob.glob(os.path.join(RAIZ, "estilo-cine", "*.js")) + glob.glob(os.path.join(RAIZ, "estilo-cine", "*.mjs"))): h.update(open(f, "rb").read())
+    for f in sorted(glob.glob(os.path.join(RAIZ, "estilo-cine", "*.js")) + glob.glob(os.path.join(RAIZ, "estilo-cine", "*.mjs")) + [os.path.join(RAIZ, "estilo-cine", x) for x in ("cine.html", "estilos.json")] + glob.glob(os.path.join(RAIZ, "config", "estilos.json"))): h.update(open(f, "rb").read())
     return h.hexdigest()
 
 
@@ -519,7 +556,7 @@ def escenas_cambiadas(P):
         out, iw = [], 0
         for k, e in enumerate(C["escenas"]):
             out.append(e.get("inicio") if e.get("inicio") is not None else (0 if k == 0 else (W[iw]["a"] if iw < len(W) else dur)))
-            iw += sum(len(l.lstrip("-*~").split()) for gp in e["grupos"] for l in gp["lineas"])
+            iw += sum(len(l.lstrip("-*~^").split()) for gp in e["grupos"] for l in gp["lineas"])
         return out + [dur]
     NO = {"y", "x", "tam", "vel", "escala", "zoom", "cx", "cy", "ancho", "alto", "vol", "dura", "paso", "n", "num", "monto", "lleno", "de", "a", "por_fila"}
     def tiempos(v, k=""):   # números que son segundos del video (no posiciones, tamaños ni velocidades)
@@ -587,10 +624,11 @@ def terminar(nombre):
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    if not a or a[0] not in ("nuevo", "base", "tomas", "cuadros", "ver", "cortar", "preparar", "armar", "fotos", "render", "mezcla", "revisar", "revisores", "terminar", "arreglar"): sys.exit(__doc__)
+    if not a or a[0] not in ("nuevo", "base", "tomas", "cuadros", "ver", "cortar", "preparar", "armar", "fotos", "estilos", "render", "mezcla", "revisar", "revisores", "terminar", "arreglar"): sys.exit(__doc__)
     if a[0] == "arreglar": arreglar(a[1], a[2:])
     elif a[0] == "nuevo": nuevo(*a[1:3])
     elif a[0] == "fotos": fotos(a[1], a[2:])
+    elif a[0] == "estilos": estilos(*a[1:3])
     elif a[0] == "ver": ver(*a[1:4])
     elif a[0] == "tomas": import tomas as TM; TM.tomas(proyecto(a[1]), a[2:])
     elif a[0] == "cuadros": import tomas as TM; TM.cuadros(proyecto(a[1]), *a[2:6])
