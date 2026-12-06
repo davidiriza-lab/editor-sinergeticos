@@ -123,7 +123,9 @@ for k, a_, b_ in pant:
     if b_ - a_ > 4: avT.append(f"escena {k}: el pantallazo se queda {b_ - a_:.1f} s solo con texto: pasa de 4 s y se siente quieto. Pártelo o regresa a la persona")
     if k == 0: avT.append("el video abre con un pantallazo: abre mejor con la persona (el gancho se dice a cámara)")
     if E[k].get("color") not in (None, "acento") and not re.fullmatch(r"#[0-9a-fA-F]{6}", str(E[k]["color"])): errT.append(f"escena {k}: «color» del pantallazo es \"acento\" o un color como #ff5a1f")
-    for gp in E[k]["grupos"]: gp["velo"] = False; gp.setdefault("tam", 1.25)   # solo hay texto: va más grande
+    for gp in E[k]["grupos"]:   # solo hay texto: va más grande y al centro (la altura de subtítulo, 0.76, es la que deja el texto base)
+        gp["velo"] = False; gp.setdefault("tam", 1.25)
+        if gp["y"] == .76: gp["y"] = .5
 if pant and sum(b_ - a_ for _, a_, b_ in pant) > .35 * DURV: avT.append(f"los pantallazos ocupan {sum(b_ - a_ for _, a_, b_ in pant) / DURV * 100:.0f} % del video: que la persona se vea la mayor parte del tiempo")
 if avT: print("\n".join("  ⚠ " + x for x in avT))
 if errT:

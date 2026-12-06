@@ -10,7 +10,7 @@ Generado leyendo el motor (`estilo-cine/cine.js`). En `escenas.json` cada escena
 
 | `visual` | Qué es | Campos que lee |
 |---|---|---|
-| `fondo` | PANTALLAZO: el fondo del aspecto a pantalla completa y solo el texto de la escena, más grande. Para la frase más fuerte, entre dos tomas de la persona. `"color": "acento"` lo pinta del color de la marca; `"color": "#rrggbb"`, de otro. De 0.9 a 4 s; uno o dos por video; no abre el video. | `color`, `tema` |
+| `fondo` | PANTALLAZO: el fondo del aspecto a pantalla completa y solo el texto de la escena, más grande y al centro (pon `y` solo si lo quieres en otra altura). Para la frase más fuerte, entre dos tomas de la persona. `"color": "acento"` lo pinta del color de la marca; `"color": "#rrggbb"`, de otro. De 0.9 a 4 s; uno o dos por video; no abre el video. | `color`, `tema` |
 | `fluido` | Un solo mundo 3D con cámara que nunca se detiene, física de caída/rebote y desenfoque de movimiento (torres, contador, etiquetas). | `fluido` |
 | `logos` | Logos de redes/herramientas que aparecen (Instagram, TikTok, YouTube…) y se acomodan; opcional `link` y notificación. | `grupoIni`, `items`, `link`, `logo`, `notif`, `tins` |
 | `silueta` | Silueta de la persona que nadie ve («y nadie te ve»); imagen de apoyo `hf`. | `hf` |
