@@ -171,7 +171,8 @@ def corta(src, salida, desfase, vf, con_audio, vf4=None):
     for k, (a, b) in enumerate(piezas):
         n0, n1 = round(a * fq), round(b * fq); d0 = max(0, round((a + desfase) * fq))   # por número de cuadro (la pantalla, con su desfase, saca los mismos cuadros que la cámara)
         fc.append(f'[0:v]fps={FPS}:start_time=0,trim=start_frame={d0}:end_frame={d0 + n1 - n0},setpts=PTS-STARTPTS[v{k}]')
-        if con_audio: fc.append(f'[0:a]atrim={n0 / fq:.6f}:{n1 / fq:.6f},asetpts=PTS-STARTPTS,aresample=48000[a{k}]')
+        if con_audio:   # fundido de 10 ms en cada borde: un corte seco entre dos niveles de ruido distintos suena a chasquido
+            fc.append(f'[0:a]atrim={n0 / fq:.6f}:{n1 / fq:.6f},asetpts=PTS-STARTPTS,afade=t=in:d=0.01,afade=t=out:st={(n1 - n0) / fq - .01:.6f}:d=0.01,aresample=48000[a{k}]')
         ins.append(f'[v{k}]' + (f'[a{k}]' if con_audio else ''))
     fc.append(''.join(ins) + f'concat=n={len(piezas)}:v=1:a={1 if con_audio else 0}' + ('[vc][a]' if con_audio else '[vc]'))
     fc.append(f'[vc]split=2[x][y];[x]{vf}[v];[y]{vf4}[v4]' if vf4 else f'[vc]{vf}[v]')

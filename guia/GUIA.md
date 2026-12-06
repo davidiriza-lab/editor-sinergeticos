@@ -191,7 +191,7 @@ Valores aprobados (`config/kit.json › piel`): `fuerza 0.45 · suave 0.8 · col
 ## Música y sonido
 - **Una canción distinta por video**, de la carpeta `musica/` (o la que indique la persona). Si no tiene, **pregúntale**; sin música sale solo voz y efectos.
 - Se oye **desde el segundo 0** (sin intro suave), medida contra la voz real: −23 dB mientras habla, −12 dB en pausas. **Nunca tapa la voz.**
-- **Voz sin comprimir ni reductor de ruido** (suena natural, solo EQ suave). El video final sale a **−14 LUFS**; si la voz trae picos, un limitador los contiene para llegar sin saturar.
+- **Voz sin comprimir ni reductor de ruido** (suena natural, solo EQ suave). **Voz pareja:** si una palabra se dijo mucho más bajo que el resto (suele ser la última de la frase: la persona baja la voz o aleja el celular) la mezcla la sube sola y lo avisa («voz pareja: subí «…» +10 dB»); sin eso casi no se oía y el video sonaba a audio cortado. Se apaga con `"nivelar": false` en `escenas.json`. Las uniones del corte llevan un fundido de 10 ms. El video final sale a **−14 LUFS**; si la voz trae picos, un limitador los contiene para llegar sin saturar.
 - Efectos: whoosh en transiciones (sin pisar la última sílaba), tic en chips, golpe en `golpe`, tecleo y "listo" en interfaces. Nunca dos encimados.
 - Solo música que la persona tenga derecho a usar. **No bajes canciones de internet.**
 

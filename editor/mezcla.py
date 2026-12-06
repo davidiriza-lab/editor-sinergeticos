@@ -1,7 +1,7 @@
 """Audio final y entrega: voz limpia (sin aplastarla) + música SIEMPRE por debajo de la voz + efectos de sonido.
 
 Uso: .venv/bin/python editor/mezcla.py proyectos/<nombre>
-- voz: corte/cam.mov con limpieza suave (sin compresor ni reductor de ruido: se oye natural)
+- voz: corte/cam.mov con limpieza suave (sin compresor ni reductor de ruido: se oye natural); la palabra dicha muy por debajo del resto se sube (nivela)
 - música: config/kit.json "musica" (archivo o carpeta) o escenas.json "musica"; se escucha desde el segundo 0 y se mide contra
   la voz real: −23 dB mientras habla, −12 dB en las pausas. Sin música configurada, sale solo voz + efectos.
 - efectos: whoosh en cada cambio de escena con transición (sin pisar la última sílaba), tic en chips/notificaciones,
@@ -82,7 +82,32 @@ def pcm(path, sr=SR, ch=2):
     return np.frombuffer(raw, np.float32).reshape(-1, ch).copy()
 
 
-ains = ["-i", J("corte/cam.mov")]
+def nivela():
+    """Voz pareja: sube la palabra que se dijo muy por debajo del resto (suele ser la última de la frase, al bajar la voz o alejar el celular).
+    Quedaba 15–20 dB abajo, casi no se oía y el video sonaba a audio cortado. Solo toca la palabra que está más de 12 dB bajo lo normal: la deja
+    a 5 dB (máx. +12 dB) y nunca por encima del nivel normal. No es un compresor: el resto de la voz queda igual.
+    Devuelve el audio corregido, o None si ninguna palabra lo necesitó. Se apaga con escenas.json › "nivelar": false."""
+    v = pcm(J("corte/cam.mov")); h = SR // 100; n = len(v) // h
+    if spec.get("nivelar", KIT.get("nivelar", True)) is False or n < 50 or len(W) < 4: return None
+    p = (v[:n * h].mean(axis=1).reshape(-1, h) ** 2).mean(axis=1); e = 10 * np.log10(p + 1e-12)   # nivel cada 10 ms
+    e3 = 10 * np.log10(np.convolve(p, np.ones(3) / 3, "same") + 1e-12); piso = np.percentile(e, 10)
+    tr = [(max(0, int(w["a"] * 100)), min(n, int((W[k + 1]["a"] if k + 1 < len(W) else n / 100) * 100))) for k, w in enumerate(W)]   # cada palabra, hasta que empieza la siguiente
+    niv = np.array([np.percentile(e[i:j], 90) if j - i >= 2 else np.nan for i, j in tr]); ref = np.nanmedian(niv)
+    g = np.zeros(n); subidas = []
+    for (i, j), w, nv in zip(tr, W, niv):
+        if j - i >= 2 and ref - nv > 12 and e3[i:j].max() > piso + 12:   # muy baja, pero con sonido de verdad (no un silencio que Whisper tomó por palabra)
+            d = min(12., ref - nv - 5); i = max(0, i - 5)
+            cerca = np.max([np.roll(e3, k)[i:j] for k in range(-3, 4)], axis=0)   # el hueco entre sílabas sube menos de la mitad: así no sube el ruido de fondo con la palabra
+            g[i:j] = np.maximum(g[i:j], np.minimum(d * np.clip((cerca - piso - 4) / 8, .4, 1), np.maximum(0, ref + 3 - e3[i:j]))); subidas.append(f"«{w['t'].strip(' .,;:!?¿¡')}» +{d:.0f} dB")
+    if not subidas: return None
+    g = np.convolve(g, np.ones(5) / 5, "same")   # sube y baja en 50 ms, sin escalón
+    v *= (10 ** (np.interp(np.arange(len(v)) / h, np.arange(n) + .5, g) / 20))[:, None].astype(np.float32)
+    run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-", "-c:a", "pcm_f32le", J("_voz.wav")], input=v.tobytes())
+    print(f"  voz pareja: subí {', '.join(subidas)} (se dijo mucho más bajo que el resto)")
+    return J("_voz.wav")
+
+
+ains = ["-i", nivela() or J("corte/cam.mov")]
 VOZ_FX = "highpass=f=80,equalizer=f=250:t=q:w=1:g=-2,equalizer=f=3500:t=q:w=1.2:g=2,highshelf=f=9000:g=1.5"
 afc = f"[0:a]aresample={SR},aformat=channel_layouts=stereo,{VOZ_FX},apad=whole_dur={DUR:.3f}[voz]"; mix = "[voz]"
 if mus:
@@ -130,6 +155,7 @@ else:
 final = J("salida/final.mp4")
 run(["ffmpeg", "-v", "error", "-y", *ains, "-i", VID, "-filter_complex", afc + f";[pre]{ln}[a]", "-map", f"{len(ains) // 2}:v", "-map", "[a]",
      "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", final])
+if os.path.exists(J("_voz.wav")): os.remove(J("_voz.wav"))
 # copia completa antes de que aparezca con su nombre (si alguien lo abre mientras se copia, no queda roto)
 parcial = SALIDA + ".parcial"; shutil.copyfile(final, parcial); assert os.path.getsize(parcial) == os.path.getsize(final); os.replace(parcial, SALIDA)
 json.dump({"video": SALIDA}, open(J("entrega.json"), "w"), ensure_ascii=False)
