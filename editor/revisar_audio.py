@@ -65,6 +65,7 @@ for k, d in enumerate(dur_piezas):
     for borde, quien, idx, t_corte in (("primera", solo[0], 0, a), ("última", solo[-1], -1, b)):
         if k == 0 and idx == 0 or k == len(dur_piezas) - 1 and idx == -1: continue   # los extremos del video no son uniones
         if quien in ancho: continue
+        if idx == -1 and k + 1 < len(mapa) and abs(mapa[k][1] - mapa[k + 1][0]) < .02 or idx == 0 and k > 0 and abs(mapa[k - 1][1] - mapa[k][0]) < .02: continue   # piezas pegadas en el original: ahí no se quitó audio, no es un corte
         i0 = int(max(0, t_corte - .03) * SR); e_corte = max(db(voz[i0:int((t_corte) * SR)]) if idx == -1 else -120, db(voz[int(t_corte * SR):int((t_corte + .03) * SR)]) if idx == 0 else -120)
         msg = f"toma {k} ({a:.2f}–{b:.2f} s): la {borde} palabra «{quien}» no aparece con contexto; el corte en {t_corte:.2f} s ¿se la comió?"
         (errores if e_corte > med - 20 else avisos).append(msg + (" (la voz sigue sonando en el corte)" if e_corte > med - 20 else " (en el corte hay silencio: probablemente bien)"))
