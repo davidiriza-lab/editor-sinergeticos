@@ -70,6 +70,7 @@ En `proyectos/<nombre>/escenas.json`, junto a `"escenas"`:
 ```
 
 - `estilo`: uno de la tabla. Sin él, se usa el de `config/kit.json`; si tampoco hay, `cine`.
+- `handle` (opcional): la firma de este video, como `"@cuenta"`. Sin él se usa la de `config/kit.json`. Sirve cuando se edita para otra cuenta (un cliente) sin tocar el kit.
 - `acento` (opcional): el color de la marca de la persona, como `#rrggbb`. Cambia el color de la palabra clave y, en `color`, también el fondo. Pregunta «¿tienes un color de marca?»; si no sabe el código, pídele su logo y saca el color de ahí. **Si no tiene color de marca, no inventes uno:** cada aspecto ya trae el suyo. Si su color es muy oscuro o muy claro, el editor lo acerca lo justo para que se lea; compruébalo en la hoja de `editar.py estilos`.
 - **Palabra clave:** la línea que empieza con `^`. Cada aspecto la pinta a su manera, así que tú solo decides **cuál es** la palabra que importa en cada texto. Una por texto, la que carga el sentido: en `["-deja de perder tiempo", "^publicando"]` la primera es la línea chica (`-`) y la segunda la palabra clave. Si todas son clave, ninguna lo es: úsala en uno de cada dos o tres textos.
 - **Pantallazo** (`"visual": "fondo"`): el fondo del aspecto a pantalla completa con solo el texto, para **la frase más fuerte** entre dos tomas de la persona. `"color": "acento"` lo pinta del color de acento. De 0.9 a 4 s, uno o dos por video, nunca para abrir.

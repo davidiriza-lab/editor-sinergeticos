@@ -144,7 +144,7 @@ L = -14; mj = medir(L)
 if float(mj["input_tp"]) + (L - float(mj["input_i"])) > -1.5:
     # la voz trae picos que no dejan llegar a −14 solo subiendo el volumen: ganancia fija + limitador (antes se entregaba más bajo, hasta −17).
     # No es un control automático: el ruido de las pausas no sube. Se mide el resultado y se corrige una vez lo que el limitador le quitó.
-    g_ = L - float(mj["input_i"]); lim = lambda g: f"volume={g:.2f}dB,alimiter=limit=0.794:level=false:latency=true,aresample={SR}"
+    g_ = L - float(mj["input_i"]); lim = lambda g: f"volume={g:.2f}dB,alimiter=limit=0.75:level=false:latency=true,aresample={SR}"
     o_ = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", *ains, "-filter_complex", afc + f";[pre]{lim(g_)},loudnorm=print_format=json[a]", "-map", "[a]", "-f", "null", "-"], capture_output=True, text=True).stderr
     g_ += max(0, min(2, L - float(json.loads(o_[o_.rindex("{"):o_.rindex("}") + 1])["input_i"]))); ln = lim(g_)
 else:

@@ -160,7 +160,7 @@ if tomas_t:   # una toma de apoyo tapa los saltos de corte de la persona: ahí n
 
 n = len(glob.glob(J("cuadros_pro/*.jpg"))) or len(glob.glob(J("cuadros/*.jpg")))
 cfg = {
-    "handle": KIT.get("handle", "@tu_usuario"), "fps": FPS, "cola": .45, "voz": "corte/cam.mov",
+    "handle": spec.get("handle") or KIT.get("handle", "@tu_usuario"), "fps": FPS, "cola": .45, "voz": "corte/cam.mov",
     "salida": "salida/sin_audio.mp4",
     "persona": {"cuadros": "cuadros_pro", "mascaras": "mascaras", "crudos": "cuadros", "n": n, "fondo": "real", "bajar": 0, "zoomAlt": 1.05},
     "cortes": cortes, "cortesFx": spec.get("cortesFx", False), "marcas": {"impacto": -9, "tap": -9}, "sfx_auto": False, "sfx": [],
