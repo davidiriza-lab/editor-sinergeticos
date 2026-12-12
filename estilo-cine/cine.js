@@ -3351,7 +3351,7 @@ function mesa(s, t) {
   }
   const N = M.nota;
   if (N) {
-    const sz = N.tam || 150, y = N.y ?? 360, d1 = Math.max(.35, N.t.length * .05);
+    const sz = N.tam || 150, y = N.y ?? 470, d1 = Math.max(.35, N.t.length * .05);
     escribeMano(N.t, sz, y, N.color || '#2e2a28', N.en, d1, t);
     if (N.sub) escribeMano(N.sub, sz * .55, y + sz * .66, ST.acento.color, N.en + d1 + .05, Math.max(.3, N.sub.length * .035), t);
   }

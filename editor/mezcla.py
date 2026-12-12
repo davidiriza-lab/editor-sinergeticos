@@ -3,7 +3,8 @@
 Uso: .venv/bin/python editor/mezcla.py proyectos/<nombre>
 - voz: corte/cam.mov con limpieza suave (sin compresor ni reductor de ruido: se oye natural); la palabra dicha muy por debajo del resto se sube (nivela)
 - música: config/kit.json "musica" (archivo o carpeta) o escenas.json "musica"; se escucha desde el segundo 0 y se mide contra
-  la voz real: −23 dB mientras habla, −12 dB en las pausas. Sin música configurada, sale solo voz + efectos.
+  la voz real: −23 dB mientras habla, −12 dB en las pausas (`musica_bajo_voz_db` en escenas.json o config/kit.json cambia esos 12;
+  súbelo a 15–16 si una canción trae partes más fuertes y el revisor de audio marca la música). Sin música configurada, sale solo voz + efectos.
 - efectos: whoosh en cada cambio de escena con transición (sin pisar la última sílaba), tic en chips/notificaciones,
   golpe en "golpe", tecleo y "listo" en interfaces, "listo" + flecha en la invitación
 - volumen final −14 LUFS (con limitador si la voz trae picos) → "Video editado - <original>.mp4" junto al video original
@@ -119,7 +120,8 @@ if mus:
     voz = e > max(np.percentile(e, 15) + 12, -44)
     v_db = 20 * np.log10(np.sqrt(np.mean(10 ** (e[voz] / 10))) + 1e-9)
     m_db = 20 * np.log10(np.sqrt((m[len(m) // 4:3 * len(m) // 4] ** 2).mean()) + 1e-9)
-    VOL, DUCK = 10 ** ((v_db - 12 - m_db) / 20), 10 ** ((-23 + 12) / 20)
+    BAJO = float(spec.get("musica_bajo_voz_db", KIT.get("musica_bajo_voz_db", 12)))   # escenas.json o config/kit.json › musica_bajo_voz_db: dB de la música bajo la voz
+    VOL, DUCK = 10 ** ((v_db - BAJO - m_db) / 20), 10 ** ((-23 + 12) / 20)
     g = np.ones(len(m), np.float32)
     for k in np.where(voz)[0]: g[max(0, int((k * .01 - .12) * SR)):int((k * .01 + .25) * SR)] = DUCK
     q = int(.3 * SR); g = np.convolve(g, np.ones(q) / q, mode="same"); t = np.arange(len(m)) / SR
