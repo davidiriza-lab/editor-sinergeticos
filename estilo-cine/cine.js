@@ -840,7 +840,7 @@ function dibujaGrupo(gp, t, tema) {
         } else {
           g.fillStyle = barra ? sobre(cBarra) : ln.estilo === 'acento' || (E.dicha && !enAcento && t >= p.a - .04 && t < p.b + .1) ? cAc : color;  // "dicha": la palabra que se está diciendo se pinta del color de acento
           if (ln.estilo === 'acento' && ST.acento.degradado && !barra && !enAcento) {  // palabra clave en degradado (aspecto «testimonio»)
-            const D = ST.acento.degradado, gr = g.createLinearGradient(0, y + r * 10 - ln.tam * .8, 0, y + r * 10 + ln.tam * .04);
+            const D = (tema === 'claro' && ST.acento.degradadoClaro) || ST.acento.degradado, gr = g.createLinearGradient(0, y + r * 10 - ln.tam * .8, 0, y + r * 10 + ln.tam * .04);
             D.forEach((c, i) => gr.addColorStop(i / (D.length - 1), c)); g.fillStyle = gr;
           }
           if (barra) { /* sobre la barra no hace falta sombra */ }
@@ -3376,9 +3376,9 @@ function mesa(s, t) {
   const M = s.mesa; if (!enMesa(s, t)) return;
   const k = eOut4(clamp((t - M.en) / .3)), ko = eInOut(clamp((t - M.fin) / .2)), a = Math.min(clamp((t - M.en) / .1), 1 - ko);
   if (a <= 0) return;
-  // cámara: acercamiento de entrada + empuje lento + se desliza hacia el objeto que acaba de caer (a lo más 30 % del camino)
+  // cámara: acercamiento de entrada + empuje lento + se desliza hacia el objeto que acaba de caer (14 % del camino: los de la orilla no se salen)
   let fx = .5, fy = .5, zf = 0;
-  if (!M.quieta) for (const o of M.objetos || []) { const u = eInOut(clamp((t - o.en) / .9)); if (u > 0) { fx = lerp(fx, .5 + (o.x - .5) * .3, u); fy = lerp(fy, .5 + (o.y - .5) * .3, u); zf = Math.max(zf, u * .05); } }
+  if (!M.quieta) for (const o of M.objetos || []) { const u = eInOut(clamp((t - o.en) / .9)); if (u > 0) { fx = lerp(fx, .5 + (o.x - .5) * .14, u); fy = lerp(fy, .5 + (o.y - .5) * .14, u); zf = Math.max(zf, u * .03); } }
   const z = lerp(1.16, 1.02, k) + (t - M.en) * .014 + zf, gir = M.quieta ? 0 : lerp(1.2, 0, k) + Math.sin((t - M.en) * .7) * .35;
   g.save(); g.globalAlpha = a; g.translate(W / 2, H / 2); g.rotate(gir * Math.PI / 180); g.scale(z, z); g.translate(-fx * W, -fy * H);
   if (IMG[M.fondo]) drawCover(IMG[M.fondo], 1.08, .5, .5, 0, a); else { g.fillStyle = '#e6d6bf'; g.fillRect(-W * .1, -H * .1, W * 1.2, H * 1.2); }
@@ -3465,7 +3465,7 @@ window.render = async (t) => {
     g.fillStyle = 'rgba(0,0,0,.82)'; g.beginPath(); g.roundRect(ZS.lado, ZS.arriba, w + 64, 92, 46); g.fill();
     g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText(E.etiqueta, ZS.lado + 32, ZS.arriba + 49); g.restore();
   }
-  const f = efectos(t, s.tema); f.grain *= ST.grano; f.rgb *= ST.rgb; f.vig *= ST.vineta ?? 1;
+  const f = efectos(t, s.tema); f.grain *= ST.grano; f.rgb *= ST.rgb; f.vig *= ST.vineta ?? 1; if (enMesa(s, t)) { f.vig *= .15; f.rgb *= .3; }   // la mesa es blanca y limpia: sin viñeta que la ensucie
   U.time.value = t; U.rgb.value = f.rgb; U.glitch.value = f.glitch; U.zoomBlur.value = f.zoomBlur; U.dir.value.set(f.dx, f.dy);
   U.flash.value = f.flash; U.grain.value = f.grain; U.vig.value = f.vig; U.dark.value = f.dark; U.zoom.value = f.zoom; U.pan.value.set(f.px, f.py); U.leak.value = f.leak;
   tex2.needsUpdate = true;
