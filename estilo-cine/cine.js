@@ -3406,7 +3406,7 @@ window.render = async (t) => {
   tarjetaBio(t); anillos(t); titular(t); letreroPixel(s, t); chipsLista(s, t); cronometro(s, t); selloClaude(s, t); cuentaGrande(s, t); ondaAudio(s, t); appsTachadas(s, t); demoNotebook1(s, t); demoNotebook2(s, t); barraPrompt(s, t); ventanaTop5(t); listaHerramientas(s, t); tecleo(s, t); preguntaIG(s, t);
   invitacion(s, t); notifsFB(s, t); ordenPasos(s, t); embudo(s, t); versus(s, t); hojaBlanco(s, t);
   explica(s, t); chipDatos(s, t); tachados(s, t); comparacion(s, t); titulares(s, t); rotulo(s, t);
-  const temaG = enMesa(s, t) ? 'oscuro' : enExplica(s, t) ? (explicaClara() ? 'claro' : 'oscuro') : temaTexto(s);   // sobre la infografía, el subtítulo toma la tinta que se lee en ese panel
+  const temaG = enMesa(s, t) ? 'claro' : enExplica(s, t) ? (explicaClara() ? 'claro' : 'oscuro') : temaTexto(s);   // sobre la infografía, el subtítulo toma la tinta que se lee en ese panel
   for (const gp of s.grupos) if (!(gp.detras && s.visual === 'persona')) dibujaGrupo(gp, t, temaG);
   iconoHerramienta(s, t); interfaces(s, t);
   if (ST.motas) motas(t, s.tema);

@@ -48,7 +48,7 @@ if (cfg.acento && !/^#[0-9a-f]{6}$/i.test(cfg.acento)) { console.error(`✗ "ace
 const estilo = { ...ESTILOS.cine, ...ESTILOS[nEstilo], ...(cfg.acento ? { acentoColor: cfg.acento } : {}) };   // lo que un aspecto no define se toma de «cine» (cada bloque completo: titulo, acento, tinta…)
 const voz = JSON.parse(fs.readFileSync(path.join(proy, 'voz/palabras.json')));
 const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9ñ]/g, '');
-const limpio = s => s.replace(/[.,;:…]+$/u, '').replace(/^[¿¡]+/, '');
+const limpio = s => s.replace(/[.,;:…]+$/u, '');   // los signos de apertura ¿ ¡ se quedan: el de cierre ya se queda y en español van en pareja
 
 // ---- asignar cada palabra del guion visual a su palabra de la voz ----
 let iw = 0;

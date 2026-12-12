@@ -92,7 +92,7 @@ for tr in cfg['tramos']:
     a, b = tr[0], tr[1]
     if 'entero' in tr: piezas.append([a, b, 'entero']); continue  # tramo de una sola pieza: no se parte en las pausas cortas (evita tomas de 0.2 s)
     quita = [(tr[i + 1], tr[i + 2]) for i in range(2, len(tr), 3) if tr[i] == 'sin']
-    ws = [w for w in words if w['e'] > a + .1 and w['e'] <= b + .05 and not any(q0 <= w['s'] < q1 for q0, q1 in quita)]
+    ws = [w for w in words if w['e'] > a + .1 and (w['e'] <= b + .05 or 'fin_exacto' in tr and w['s'] < b - .1) and not any(q0 <= w['s'] < q1 for q0, q1 in quita)]
     if not ws: continue
     ini = ws[0]
     for w0, w1 in zip(ws, ws[1:] + [None]):
@@ -100,7 +100,8 @@ for tr in cfg['tramos']:
             fin = w0['e'] + DESPUES
             for q0, _ in quita:
                 if w0['e'] <= q0 + .05: fin = min(fin, q0)
-            if w1 is None: fin = min(max(fin, b) if b - w0['e'] < .35 else fin, b + .03)  # fin dado un poco después de la palabra: respetarlo (cola de la sílaba); nunca llevarse la que sigue
+            if w1 is None: fin = min(max(fin, b) if b - w0['e'] < .35 else fin, b + .03)
+            if w1 is None and 'fin_exacto' in tr: fin = b  # fin dado un poco después de la palabra: respetarlo (cola de la sílaba); nunca llevarse la que sigue
             ini_t = (a if ws[0]['s'] - a > .35 else max(a, ini['s'] - ANTES)) if ini is ws[0] else ini['s'] - ANTES  # si Whisper ubicó tarde la 1ª palabra, respetar el inicio dado
             piezas.append([ini_t, fin])
             ini = w1
@@ -127,6 +128,7 @@ piezas = [q for p in piezas for q in ([p[:2]] if len(p) > 2 else parte(*p))]
 _e = 20 * np.log10(np.sqrt((voz[:len(voz) // 80 * 80].reshape(-1, 80) ** 2).mean(axis=1)) / 32768 + 1e-9)
 _thr = max(np.percentile(_e, 90) - cfg.get('umbral_rel', 27), np.percentile(_e, 10) + 12)   # metodo.json › umbral_rel: dB bajo la voz fuerte que cuentan como silencio (27 por defecto; 22 = más estricto, quita también la respiración)
 def _fr(t): return int(max(0, min(len(_e) - 1, round(t * 100))))
+FIJOS = [tr[1] for tr in cfg['tramos'] if 'fin_exacto' in tr]   # metodo.json › tramo con "fin_exacto": su final se respeta tal cual (s y d pegadas: el ajuste se llevaba la sílaba siguiente)
 def afina(a, b, entero=False):
     i = _fr(a)
     if _e[i] < _thr:                                           # empieza en silencio: subir hasta el primer sonido (máx. 1.0 s)
@@ -137,6 +139,7 @@ def afina(a, b, entero=False):
         j = i
         while j > 0 and i - j < 30 and _e[j] >= _thr: j -= 1
         if _e[j] < _thr: a = max(0, min(a, j * .01 + .02))
+    if any(abs(b - f) < .06 for f in FIJOS): return a, min(b, min(FIJOS, key=lambda f: abs(b - f)))
     k = _fr(b)
     if _e[k] >= _thr:                                          # sigue sonando al final: alargar hasta que calle (máx. 0.40 s)
         j = k
