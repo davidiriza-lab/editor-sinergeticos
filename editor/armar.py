@@ -45,7 +45,7 @@ if bloq:
 # La lista sale del propio código (motor, render y este archivo): clave nueva en el motor = clave válida aquí, sin esquema aparte.
 _src = "".join(open(os.path.join(RAIZ, f), encoding="utf-8").read() for f in ("estilo-cine/cine.js", "estilo-cine/render.mjs", "editor/armar.py"))
 NOMBRES = set(re.findall(r"[A-Za-z_$\u00C0-\u024F][\w$\u00C0-\u024F]*", _src)); TEXTOS = set(re.findall(r"""['"]([^'"\\\n]{1,40})['"]""", _src))
-RAIZ_OK = {"escenas", "musica", "suave", "dicha"} | set(re.findall(r'spec\.get\("(\w+)"', _src))
+RAIZ_OK = {"escenas", "musica", "musica_bajo_voz_db", "suave", "dicha"} | set(re.findall(r'spec\.get\("(\w+)"', _src))
 def _parecido(k, de):
     m = difflib.get_close_matches(k, de, 1, .72); return f" (¿quisiste decir «{m[0]}»?)" if m else ""
 desc = [f"«{k}» no es un campo de escenas.json{_parecido(k, RAIZ_OK)}" for k in spec if k not in RAIZ_OK]
