@@ -774,6 +774,7 @@ function layout() {
       let w = mide(tam); if (w > LIM) { tam *= LIM / w; w = mide(tam); }
       ln.tam = tam; ln.w = w; maxw = Math.max(maxw, w);
       if (ln.estilo === 'acento' && ST.acento.modo === 'barra' && y > 0) y += tam * .12;  // aire entre la línea de arriba y la barra
+      if (ST.centrado && ln.estilo !== 'chico' && y > 0) y += tam * .16;  // letra condensada alta (testimonio): aire bajo la línea chica
       y += tam * (ln.estilo === 'chico' ? 1.0 : .9); ln.base = y; y += tam * (ln.estilo === 'acento' && ST.acento.subraya ? .2 : .1);
       let x = 0; g.font = fnt(st, tam); g.letterSpacing = `${st.esp * tam / st.tam}px`;
       const sp = g.measureText(' ').width;
@@ -828,7 +829,7 @@ function dibujaGrupo(gp, t, tema) {
       const k = eOut(clamp((t - (p.a - .07)) / .22));
       if (k <= 0) continue;
       const a = k * (1 - salida), blur = (1 - k) * 16 + salida * 22 + (ln.estilo === 'chico' ? .4 : 0);
-      const x = ox + p.x, y = oy + ln.base + (1 - k) * 42;
+      const x = ox + (ST.centrado ? (gp.ancho - ln.w) / 2 : 0) + p.x, y = oy + ln.base + (1 - k) * 42;   // «centrado»: cada línea al centro de la otra (aspecto testimonio)
       g.save(); g.globalAlpha = a;
       for (let r = 3; r >= 0; r--) { // estela de movimiento
         if (r > 0 && k > .97) continue;
@@ -838,6 +839,10 @@ function dibujaGrupo(gp, t, tema) {
           g.strokeStyle = '#f0c35a'; g.lineWidth = 3; g.shadowColor = 'rgba(255,190,80,.8)'; g.shadowBlur = 24; g.strokeText(p.txt, x, y + r * 10);
         } else {
           g.fillStyle = barra ? sobre(cBarra) : ln.estilo === 'acento' || (E.dicha && !enAcento && t >= p.a - .04 && t < p.b + .1) ? cAc : color;  // "dicha": la palabra que se está diciendo se pinta del color de acento
+          if (ln.estilo === 'acento' && ST.acento.degradado && !barra && !enAcento) {  // palabra clave en degradado (aspecto «testimonio»)
+            const D = ST.acento.degradado, gr = g.createLinearGradient(0, y + r * 10 - ln.tam * .8, 0, y + r * 10 + ln.tam * .04);
+            D.forEach((c, i) => gr.addColorStop(i / (D.length - 1), c)); g.fillStyle = gr;
+          }
           if (barra) { /* sobre la barra no hace falta sombra */ }
           else if (gp.sombra) { g.shadowColor = tema === 'claro' ? 'rgba(236,232,224,.9)' : 'rgba(0,0,0,.85)'; g.shadowBlur = 34; }
           else if (tema !== 'claro') { g.shadowColor = ln.estilo === 'acento' ? rgba(cAc, .35) : 'rgba(255,255,255,.25)'; g.shadowBlur = 18; }
@@ -3304,6 +3309,55 @@ function renderRedesIA(s, t) {
   }
 }
 
+// escena.mesa = { en, fin, fondo, objetos: [{ img, en, x, y, w, rot? }], nota?: { t, sub?, en, y?, tam?, color? } }
+// CORTE A UNA MESA vista desde arriba: tapa toda la toma; los objetos (imágenes sobre verde de pantalla, se recortan solas al
+// cargar) caen uno por uno en su palabra con su sombra, y la anotación se escribe a mano de izquierda a derecha.
+const enMesa = (s, t) => !!s.mesa && t >= s.mesa.en - .02 && t <= s.mesa.fin + .2;
+function recortaVerde(img) {
+  const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+  const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height), p = d.data; let x0 = c.width, y0 = c.height, x1 = 0, y1 = 0;
+  for (let i = 0; i < p.length; i += 4) {
+    const r = p[i], v = p[i + 1], b = p[i + 2], m = Math.max(r, b), a = 1 - clamp((v - m - 28) / 60);
+    if (v > m) p[i + 1] = Math.min(v, m + 6);   // quita el reflejo verde de los bordes
+    p[i + 3] = Math.round(p[i + 3] * a);
+    if (a > .15) { const k = i >> 2, px = k % c.width, py = (k / c.width) | 0; if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py; }
+  }
+  x.putImageData(d, 0, 0);
+  const o = document.createElement('canvas'); o.width = Math.max(1, x1 - x0 + 1); o.height = Math.max(1, y1 - y0 + 1);
+  o.getContext('2d').drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height); return o;
+}
+function escribeMano(txt, sz, yy, color, ini, dur, t) {
+  const k = clamp((t - ini) / dur); if (k <= 0) return;
+  g.save(); g.font = `400 ${sz}px "Caveat Brush"`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.letterSpacing = '0px';
+  const tw = g.measureText(txt).width; g.translate(W / 2, yy); g.rotate(-.05);
+  g.beginPath(); g.rect(-tw / 2 - 24, -sz * 1.05, (tw + 48) * eInOut(k), sz * 1.45); g.clip();
+  g.fillStyle = color; g.globalAlpha *= .94; g.fillText(txt, 0, 0); g.restore();
+}
+function mesa(s, t) {
+  const M = s.mesa; if (!enMesa(s, t)) return;
+  const k = eOut4(clamp((t - M.en) / .3)), ko = eInOut(clamp((t - M.fin) / .2)), a = Math.min(clamp((t - M.en) / .1), 1 - ko);
+  if (a <= 0) return;
+  const z = lerp(1.16, 1.02, k) + (t - M.en) * .012;   // entra con un acercamiento corto y sigue empujando despacio
+  g.save(); g.globalAlpha = a; g.translate(W / 2, H / 2); g.scale(z, z); g.translate(-W / 2, -H / 2);
+  if (IMG[M.fondo]) drawCover(IMG[M.fondo], 1, .5, .5, 0, a); else { g.fillStyle = '#e6d6bf'; g.fillRect(0, 0, W, H); }
+  for (const o of M.objetos || []) {
+    const im = IMG[o.img + '_k']; if (!im || t < o.en - .02) continue;
+    const kc = clamp((t - o.en) / .45), kb = easeBack(kc), sc = lerp(1.5, 1, kb), al = clamp((t - o.en) / .12);
+    const w = o.w * W, h = w * im.height / im.width, alto = Math.max(0, sc - 1) * 90;   // mientras cae, la sombra se separa del objeto
+    g.save(); g.globalAlpha = a * al; g.translate(o.x * W, o.y * H); g.rotate(((o.rot || 0) + (1 - kc) * 8) * Math.PI / 180); g.scale(sc, sc);
+    g.shadowColor = 'rgba(70,45,20,.36)'; g.shadowBlur = 24 + alto * .6; g.shadowOffsetX = 10 + alto * .5; g.shadowOffsetY = 16 + alto;
+    g.drawImage(im, -w / 2, -h / 2, w, h); g.restore();
+  }
+  const N = M.nota;
+  if (N) {
+    const sz = N.tam || 150, y = N.y ?? 360, d1 = Math.max(.35, N.t.length * .05);
+    escribeMano(N.t, sz, y, N.color || '#2e2a28', N.en, d1, t);
+    if (N.sub) escribeMano(N.sub, sz * .55, y + sz * .66, ST.acento.color, N.en + d1 + .05, Math.max(.3, N.sub.length * .035), t);
+  }
+  g.restore();
+}
+
 const VIS = { fondo: renderFondo, fluido: renderFluido, logos: renderLogos, silueta: renderSilueta, ojo: renderOjo, telefonos: renderTelefonos, moneda: renderMoneda, persona: renderPersona, prompt: renderPrompt, tripie: renderTripie, laptop: renderLaptop, censurados: renderCensurados, guion: renderGuion, clip: renderClip, contador: renderContador, tarjetas: renderTarjetas, chat: renderChat, herramienta: renderHerramienta, vscode: renderVSCode, napkin: renderNapkin, interfaz: renderInterfaz, icono3d: renderIcono3d, redesIA: renderRedesIA, toma: renderToma, celularIA: renderCelularIA };
 
 window.init = async (edit) => {
@@ -3315,6 +3369,7 @@ window.init = async (edit) => {
   for (const [n, src] of Object.entries(E.imagenes || {})) { try { IMG[n] = await loadImg(src); } catch (e) { faltan.push(e); } }
   for (const [n, src] of Object.entries(E.logos || {})) { try { IMG['logo_' + n] = await loadImg(src); } catch (e) { faltan.push(e); } }
   for (const s of E.escenas) if (s.img) { try { IMG[s.img] = await loadImg(`${E.hfDir}/${s.img}.png`); } catch (e) { faltan.push(e); } }
+  for (const s of E.escenas) if (s.mesa) { for (const o of s.mesa.objetos || []) if (IMG[o.img] && !IMG[o.img + '_k']) IMG[o.img + '_k'] = recortaVerde(IMG[o.img]); if (s.mesa.nota) await document.fonts.load('400 60px "Caveat Brush"', 'Áñ'); }
   // logos: cada escena trae su lista ("logos": [{marca, en}]); las escenas seguidas con "logo" comparten una sola secuencia
   let corrida = null;
   for (let i = 0; i < E.escenas.length; i++) {
@@ -3347,10 +3402,11 @@ window.render = async (t) => {
   g.fillStyle = s.tema === 'claro' ? ST.base.claro : ST.base.oscuro; g.fillRect(0, 0, W, H);
   await VIS[s.visual](s, t, lt);
   if (s.pelicula) pelicula(t);
+  mesa(s, t);
   tarjetaBio(t); anillos(t); titular(t); letreroPixel(s, t); chipsLista(s, t); cronometro(s, t); selloClaude(s, t); cuentaGrande(s, t); ondaAudio(s, t); appsTachadas(s, t); demoNotebook1(s, t); demoNotebook2(s, t); barraPrompt(s, t); ventanaTop5(t); listaHerramientas(s, t); tecleo(s, t); preguntaIG(s, t);
   invitacion(s, t); notifsFB(s, t); ordenPasos(s, t); embudo(s, t); versus(s, t); hojaBlanco(s, t);
   explica(s, t); chipDatos(s, t); tachados(s, t); comparacion(s, t); titulares(s, t); rotulo(s, t);
-  const temaG = enExplica(s, t) ? (explicaClara() ? 'claro' : 'oscuro') : temaTexto(s);   // sobre la infografía, el subtítulo toma la tinta que se lee en ese panel
+  const temaG = enMesa(s, t) ? 'oscuro' : enExplica(s, t) ? (explicaClara() ? 'claro' : 'oscuro') : temaTexto(s);   // sobre la infografía, el subtítulo toma la tinta que se lee en ese panel
   for (const gp of s.grupos) if (!(gp.detras && s.visual === 'persona')) dibujaGrupo(gp, t, temaG);
   iconoHerramienta(s, t); interfaces(s, t);
   if (ST.motas) motas(t, s.tema);

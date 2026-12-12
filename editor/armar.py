@@ -164,7 +164,7 @@ cfg = {
     "salida": "salida/sin_audio.mp4",
     "persona": {"cuadros": "cuadros_pro", "mascaras": "mascaras", "crudos": "cuadros", "n": n, "fondo": "real", "bajar": 0, "zoomAlt": 1.05},
     "cortes": cortes, "cortesFx": spec.get("cortesFx", False), "marcas": {"impacto": -9, "tap": -9}, "sfx_auto": False, "sfx": [],
-    "logos": spec.get("logos", {}), "escenas": E,
+    "logos": spec.get("logos", {}), "imagenes": spec.get("imagenes", {}), "escenas": E,
 }
 # ---------- 4. la cara en cada cuadro → hacia dónde se acerca la cámara, encuadre y movimiento por frase ----------
 # `preparar` ya midió los ojos de cada cuadro (ojos.txt). De ahí sale la barbilla, que el motor usa como punto de acercamiento:
