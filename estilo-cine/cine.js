@@ -1970,16 +1970,20 @@ function cuentaGrande(s, t) {
   const C = s.cuenta; if (!C || t < C.en - .05 || t > C.fin + .3) return;
   const kIn = eOut4(clamp((t - C.en) / .35)), kOut = eInOut(clamp((t - C.fin) / .25)), a = kIn * (1 - kOut);
   if (a <= 0) return;
-  const n = Math.round(lerp(C.de, C.a, eOut(clamp((t - C.en) / (C.dura ?? .8))))), tam = C.tam ?? 230;
+  // `pasos: [{en, v}]` salta entre cifras exactas (las que dice la persona) con un golpe de escala; si no, cuenta de `de` a `a`
+  const P = C.pasos, paso = P ? P.filter(p => t >= p.en - .02).pop() : null;
+  const n = P ? (paso ? paso.v : P[0].v) : Math.round(lerp(C.de, C.a, eOut(clamp((t - C.en) / (C.dura ?? .8))))), tam = C.tam ?? 230;
+  const pop = paso ? 1 + .22 * Math.exp(-(t - paso.en) * 7) * Math.max(0, Math.cos((t - paso.en) * 9)) : 1, uni = C.unidad ?? '%';
   const x = C.x * W, y = C.y * H + (1 - kIn) * 50;
+  g.save(); g.translate(x, y); g.scale(pop, pop); g.translate(-x, -y);
   g.save(); g.globalAlpha = a; g.textBaseline = 'alphabetic'; g.textAlign = 'left';
   g.filter = kIn < 1 ? `blur(${((1 - kIn) * 12).toFixed(1)}px)` : 'none';
   g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 40;
   g.font = pf(800, tam); g.letterSpacing = `${-tam * .05}px`; const nw = g.measureText(String(n)).width;
-  g.font = pf(300, tam * .62); const pw = g.measureText('%').width; const x0 = x - (nw + pw + 10) / 2;
+  g.font = pf(300, tam * .62); const pw = uni ? g.measureText(uni).width + 10 : 0; const x0 = x - (nw + pw) / 2;
   g.font = pf(800, tam); g.fillStyle = '#fff'; g.fillText(String(n), x0, y);
-  g.font = pf(300, tam * .62); g.fillStyle = pat('#f0c35a'); g.fillText('%', x0 + nw + 10, y);
-  g.letterSpacing = '0px'; g.restore();
+  if (uni) { g.font = pf(300, tam * .62); g.fillStyle = C.colorUnidad || pat('#f0c35a'); g.fillText(uni, x0 + nw + 10, y); }
+  g.letterSpacing = '0px'; g.restore(); g.restore();
 }
 
 // =====================================================================
@@ -3309,9 +3313,12 @@ function renderRedesIA(s, t) {
   }
 }
 
-// escena.mesa = { en, fin, fondo, objetos: [{ img, en, x, y, w, rot? }], nota?: { t, sub?, en, y?, tam?, color? } }
-// CORTE A UNA MESA vista desde arriba: tapa toda la toma; los objetos (imágenes sobre verde de pantalla, se recortan solas al
-// cargar) caen uno por uno en su palabra con su sombra, y la anotación se escribe a mano de izquierda a derecha.
+// escena.mesa = { en, fin, fondo, objetos: [{ img, en, x, y, w, rot?, desde? }], nota?: { t, sub?, en, y?, tam?, color? },
+//                notas?: [{ t, en, x, y, tam?, rot?, color?, tacha? }], trazos?: [{ tipo, en, x, y, w?, h?, x2?, y2?, dur?, color? }], quieta? }
+// CORTE A UNA MESA vista desde arriba: tapa toda la toma. La cámara no se queda quieta: entra con un acercamiento y se va
+// deslizando hacia el último objeto que cayó (sin perder los demás). Los objetos caen en su palabra con su sombra y después
+// «respiran» (se mecen apenas). Encima se escribe a mano: `nota` (centrada), `notas` (sueltas, una cifra que se tacha y se
+// corrige) y `trazos` (círculo, flecha, subrayado o tache dibujados a mano en el color de acento, pegados a la mesa).
 const enMesa = (s, t) => !!s.mesa && t >= s.mesa.en - .02 && t <= s.mesa.fin + .2;
 function recortaVerde(img) {
   const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
@@ -3327,27 +3334,69 @@ function recortaVerde(img) {
   const o = document.createElement('canvas'); o.width = Math.max(1, x1 - x0 + 1); o.height = Math.max(1, y1 - y0 + 1);
   o.getContext('2d').drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height); return o;
 }
-function escribeMano(txt, sz, yy, color, ini, dur, t) {
-  const k = clamp((t - ini) / dur); if (k <= 0) return;
+function escribeMano(txt, sz, yy, color, ini, dur, t, xx = W / 2, rot = -.05) {
+  const k = clamp((t - ini) / dur); if (k <= 0) return 0;
   g.save(); g.font = `400 ${sz}px "Caveat Brush"`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.letterSpacing = '0px';
-  const tw = g.measureText(txt).width; g.translate(W / 2, yy); g.rotate(-.05);
+  const tw = g.measureText(txt).width; g.translate(xx, yy); g.rotate(rot);
   g.beginPath(); g.rect(-tw / 2 - 24, -sz * 1.05, (tw + 48) * eInOut(k), sz * 1.45); g.clip();
-  g.fillStyle = color; g.globalAlpha *= .94; g.fillText(txt, 0, 0); g.restore();
+  g.fillStyle = color; g.globalAlpha *= .94; g.fillText(txt, 0, 0); g.restore(); return tw;
+}
+// trazo a mano: un camino con temblor fijo (mismo dibujo en cada cuadro) que se va pintando de principio a fin
+function trazoMano(pts, k, color, ancho) {
+  if (k <= 0 || pts.length < 2) return;
+  const L = []; let tot = 0; for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); L.push(d); tot += d; }
+  let falta = tot * eInOut(clamp(k));
+  g.save(); g.strokeStyle = color; g.lineWidth = ancho; g.lineCap = 'round'; g.lineJoin = 'round'; g.globalAlpha *= .92;
+  g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length && falta > 0; i++) {
+    const f = Math.min(1, falta / L[i - 1]); g.lineTo(lerp(pts[i - 1][0], pts[i][0], f), lerp(pts[i - 1][1], pts[i][1], f)); falta -= L[i - 1];
+  }
+  g.stroke(); g.restore();
+}
+const tiembla = (i, sem) => Math.sin(i * 12.9898 + sem * 78.233) * 43758.5453 % 1;
+function puntosTrazo(T) {
+  const cx = T.x * W, cy = T.y * H, w = (T.w || .3) * W, h = (T.h || T.w * .6 || .18) * W, sem = T.en * 7.1, P = [];
+  if (T.tipo === 'circulo') {   // óvalo que da vuelta y un poco más, como se encierra algo con plumón
+    for (let i = 0; i <= 46; i++) { const a = -2.2 + i / 46 * Math.PI * 2.25, r = 1 + tiembla(i, sem) * .035 + i / 46 * .06;
+      P.push([cx + Math.cos(a) * w / 2 * r, cy + Math.sin(a) * h / 2 * r]); }
+  } else if (T.tipo === 'flecha') {
+    const x2 = (T.x2 ?? T.x + .2) * W, y2 = (T.y2 ?? T.y) * H, mx = (cx + x2) / 2 + (y2 - cy) * .18, my = (cy + y2) / 2 - (x2 - cx) * .18;
+    for (let i = 0; i <= 20; i++) { const u = i / 20; P.push([(1 - u) * (1 - u) * cx + 2 * u * (1 - u) * mx + u * u * x2, (1 - u) * (1 - u) * cy + 2 * u * (1 - u) * my + u * u * y2]); }
+    const an = Math.atan2(y2 - P[18][1], x2 - P[18][0]), lc = 46;
+    P.push([x2 - Math.cos(an - .5) * lc, y2 - Math.sin(an - .5) * lc], [x2, y2], [x2 - Math.cos(an + .5) * lc, y2 - Math.sin(an + .5) * lc]);
+  } else if (T.tipo === 'linea') {   // raya recta de (x, y) a (x2, y2): dos seguidas hacen una X
+    const x2 = T.x2 * W, y2 = T.y2 * H;
+    for (let i = 0; i <= 10; i++) P.push([lerp(cx, x2, i / 10) + tiembla(i, sem) * 4, lerp(cy, y2, i / 10) + tiembla(i + 5, sem) * 4]);
+  } else {   // subraya / tacha: raya un poco curva
+    for (let i = 0; i <= 12; i++) P.push([cx - w / 2 + w * i / 12, cy + Math.sin(i / 12 * Math.PI) * (T.tipo === 'tacha' ? -6 : 8) + tiembla(i, sem) * 3]);
+  }
+  return P;
 }
 function mesa(s, t) {
   const M = s.mesa; if (!enMesa(s, t)) return;
   const k = eOut4(clamp((t - M.en) / .3)), ko = eInOut(clamp((t - M.fin) / .2)), a = Math.min(clamp((t - M.en) / .1), 1 - ko);
   if (a <= 0) return;
-  const z = lerp(1.16, 1.02, k) + (t - M.en) * .012;   // entra con un acercamiento corto y sigue empujando despacio
-  g.save(); g.globalAlpha = a; g.translate(W / 2, H / 2); g.scale(z, z); g.translate(-W / 2, -H / 2);
-  if (IMG[M.fondo]) drawCover(IMG[M.fondo], 1, .5, .5, 0, a); else { g.fillStyle = '#e6d6bf'; g.fillRect(0, 0, W, H); }
-  for (const o of M.objetos || []) {
-    const im = IMG[o.img + '_k']; if (!im || t < o.en - .02) continue;
+  // cámara: acercamiento de entrada + empuje lento + se desliza hacia el objeto que acaba de caer (a lo más 30 % del camino)
+  let fx = .5, fy = .5, zf = 0;
+  if (!M.quieta) for (const o of M.objetos || []) { const u = eInOut(clamp((t - o.en) / .9)); if (u > 0) { fx = lerp(fx, .5 + (o.x - .5) * .3, u); fy = lerp(fy, .5 + (o.y - .5) * .3, u); zf = Math.max(zf, u * .05); } }
+  const z = lerp(1.16, 1.02, k) + (t - M.en) * .014 + zf, gir = M.quieta ? 0 : lerp(1.2, 0, k) + Math.sin((t - M.en) * .7) * .35;
+  g.save(); g.globalAlpha = a; g.translate(W / 2, H / 2); g.rotate(gir * Math.PI / 180); g.scale(z, z); g.translate(-fx * W, -fy * H);
+  if (IMG[M.fondo]) drawCover(IMG[M.fondo], 1.08, .5, .5, 0, a); else { g.fillStyle = '#e6d6bf'; g.fillRect(-W * .1, -H * .1, W * 1.2, H * 1.2); }
+  (M.objetos || []).forEach((o, i) => {
+    const im = IMG[o.img + '_k']; if (!im || t < o.en - .02) return;
     const kc = clamp((t - o.en) / .45), kb = easeBack(kc), sc = lerp(1.5, 1, kb), al = clamp((t - o.en) / .12);
     const w = o.w * W, h = w * im.height / im.width, alto = Math.max(0, sc - 1) * 90;   // mientras cae, la sombra se separa del objeto
-    g.save(); g.globalAlpha = a * al; g.translate(o.x * W, o.y * H); g.rotate(((o.rot || 0) + (1 - kc) * 8) * Math.PI / 180); g.scale(sc, sc);
+    const vive = kc >= 1 ? Math.sin((t - o.en) * 1.4 + i * 2) : 0, rebote = kc < 1 ? 0 : Math.exp(-(t - o.en - .45) * 9) * Math.sin((t - o.en - .45) * 40) * 4;
+    const dx = o.desde === 'izq' ? -(1 - eOut4(kc)) * W * .6 : o.desde === 'der' ? (1 - eOut4(kc)) * W * .6 : 0;
+    g.save(); g.globalAlpha = a * al; g.translate(o.x * W + dx, o.y * H + rebote); g.rotate(((o.rot || 0) + (1 - kc) * 8 + vive * .9) * Math.PI / 180); g.scale(sc * (1 + vive * .006), sc * (1 + vive * .006));
     g.shadowColor = 'rgba(70,45,20,.36)'; g.shadowBlur = 24 + alto * .6; g.shadowOffsetX = 10 + alto * .5; g.shadowOffsetY = 16 + alto;
     g.drawImage(im, -w / 2, -h / 2, w, h); g.restore();
+  });
+  for (const T of M.trazos || []) trazoMano(puntosTrazo(T), (t - T.en) / (T.dur || .55), T.color || ST.acento.color, T.ancho || 11);
+  for (const n of M.notas || []) {
+    const sz = n.tam || 120, d1 = Math.max(.3, n.t.length * .06), tw = escribeMano(n.t, sz, n.y * H, n.color || '#2e2a28', n.en, d1, t, n.x * W, (n.rot ?? -3) * Math.PI / 180);
+    if (n.tacha && tw) { g.save(); g.translate(n.x * W, n.y * H - sz * .3); g.rotate((n.rot ?? -3) * Math.PI / 180);
+      trazoMano([[-tw / 2 - 14, 10], [-tw / 4, 2], [tw / 4, -4], [tw / 2 + 14, -12]], (t - n.tacha) / .3, ST.acento.color, 12); g.restore(); }
   }
   const N = M.nota;
   if (N) {
