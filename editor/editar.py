@@ -16,10 +16,10 @@ Uso (desde la raíz del sistema):  .venv/bin/python editor/editar.py <paso> ...
                              hoja → proyectos/<nombre>/salida/estilos.jpg (para que la persona elija viendo su propio video)
   render <nombre>            render del video (sin audio)
   mezcla <nombre>            voz limpia + música bajo la voz + efectos → "Video editado - <original>.mp4" junto al original
-  revisar <nombre>           TODOS los revisores automáticos: cuadro por cuadro (imagen, destellos, audio), texto sobre la cara, audio final,
-                             ortografía, ritmo, piel y archivo de entrega → proyectos/<nombre>/revision/REPORTE.md
-  revisores <nombre>         prepara la evidencia (hojas, cortes, escenas, caras) y las instrucciones de los 3 REVISORES INDEPENDIENTES para lanzar
-                             como subagentes de Claude (imagen · cortes y audio · texto, ritmo y contenido)
+  revisar <nombre>           las MEDIDAS automáticas: cuadro por cuadro (imagen, destellos), texto sobre la cara, audio final, ortografía, ritmo,
+                             piel y archivo de entrega → proyectos/<nombre>/revision/REPORTE.md
+  revisores <nombre>         prepara la revisión, UN REVISOR POR SENTIDO: la evidencia (hojas, cortes, escenas, caras) y las instrucciones del
+                             revisor de IMAGEN (un subagente de Claude) y el encargo de OÍDO (para un modelo que escucha el video)
   terminar <nombre>          preparar (si falta) + armar + render + mezcla + revisar + revisores (la PRIMERA vez: guarda el video en bloques de 2 s)
   arreglar <nombre> [a-b,c-d | desde t]   CORRECCIONES: rehace y revisa SOLO los bloques de 2 s que tocan esos segundos del video final
                              (sin tramos: detecta solo si cambió el corte y rehace desde ahí). Primero revisa los bloques corregidos, luego
@@ -437,7 +437,7 @@ def leer_bloques(P, fin, rangos):
 
 
 def revisar(nombre, rangos=None):
-    """Corre TODOS los revisores automáticos, uno tras otro, y escribe revision/REPORTE.md. Devuelve 1 si alguno encuentra un error.
+    """Corre las medidas automáticas, una tras otra, y escribe revision/REPORTE.md. Devuelve 1 si alguna encuentra un error.
     Con `rangos` (una corrección): muestra primero lo que encontró en los bloques corregidos y después en el resto del video."""
     P = proyecto(nombre); fin = json.load(open(os.path.join(P, "entrega.json")))["video"]
     pasos = [("Cuadro por cuadro (imagen, destellos, audio, zona segura)", [PY, "revision/revisar_final.py", os.path.join(P, "revision"), fin]),
@@ -446,7 +446,7 @@ def revisar(nombre, rangos=None):
              ("Ortografía y nombres", [PY, "editor/revisar_subs.py", P]),
              ("Ritmo y animaciones", [PY, "editor/revisar_ritmo.py", P]),
              ("Piel y color", [PY, "editor/revisar_piel.py", P]),
-             ("Archivo de entrega (tamaño, cuadros por segundo, audio, nombre)", [PY, "editor/revisar_entrega.py", P])]
+             ("Archivo de entrega (contrato: tamaño, cuadros por segundo, audio, volumen, nombre)", [PY, "editor/revisar_entrega.py", P])]
     res, buf = [], ["# Reporte de revisión automática\n", f"Video: `{fin}`\n"]
     # el audio solo cambia si cambió el corte o la mezcla: si es idéntico al de la vuelta anterior, su revisión (la más lenta) se reutiliza
     huella = subprocess.run(["ffmpeg", "-v", "error", "-i", fin, "-map", "0:a", "-f", "md5", "-"], capture_output=True, text=True).stdout.strip()
@@ -481,8 +481,24 @@ def revisar(nombre, rangos=None):
     return 1 if malos else 0
 
 
+def piso_usuario():
+    """El «Piso de calidad» de la bitácora de gusto de la persona, si tiene una: lo que ya corrigió más de una vez. La ruta sale de
+    config/kit.json › "bitacora" o del perfil de video (~/.config/video/perfil.json › herramientas.bitacora_de_gusto). Sin bitácora, cadena vacía."""
+    ruta = KIT.get("bitacora")
+    if not ruta:
+        try: ruta = json.load(open(os.path.expanduser("~/.config/video/perfil.json")))["herramientas"]["bitacora_de_gusto"]
+        except (OSError, ValueError, KeyError, TypeError): return ""
+    try: lineas = open(os.path.expanduser(ruta), encoding="utf-8").read().splitlines()
+    except OSError: return ""
+    ini = next((i for i, l in enumerate(lineas) if re.match(r"##\s+piso de calidad", l, re.I)), None)
+    if ini is None: return ""
+    fin = next((i for i in range(ini + 1, len(lineas)) if lineas[i].startswith("## ")), len(lineas))
+    return "\n".join(lineas[ini + 1:fin]).strip()
+
+
 def revisores(nombre, rangos=None):
-    """Evidencia + instrucciones de los 3 revisores independientes (subagentes de Claude) en proyectos/<nombre>/revision/revisores/.
+    """Un revisor por sentido, en proyectos/<nombre>/revision/revisores/: 01-imagen.md (un subagente de Claude que mira la evidencia) y
+    02-oido.md (el encargo para un modelo que escucha el video). El archivo de entrega ya lo midió `revisar`.
     En una ronda de corrección (`rangos`): UN solo revisor que mira cuadro a cuadro los bloques rehechos y sus orillas."""
     import cv2
     P = proyecto(nombre); R = os.path.join(P, "revision"); E = os.path.join(R, "evidencia"); D = os.path.join(R, "revisores"); os.makedirs(E, exist_ok=True); os.makedirs(D, exist_ok=True)
@@ -517,7 +533,7 @@ def revisores(nombre, rangos=None):
             "4. Que el resto del video no tiene errores nuevos según el REPORTE.\n\nResponde `APROBADO` o la lista de problemas con su segundo exacto.\n")
         open(os.path.join(D, "00-COMO-USARLOS.md"), "w").write(
             f"# Ronda de corrección ({txt})\n\nLanza **un solo** subagente independiente con: `Lee y sigue TODAS las instrucciones de {os.path.join(D, '04-correccion.md')}.`\n"
-            "Los 3 revisores completos ya revisaron el video en la primera vuelta; en una corrección no se vuelven a lanzar.\n"
+            "El revisor de imagen ya miró el video completo en la primera vuelta; en una corrección no se vuelve a lanzar. Si cambió el corte, el oído escucha solo esos segundos (02-oido.md).\n"
             f"Si encuentra algo, arréglalo con `editar.py arreglar {nombre} <segundos>` (solo ese bloque) y lanza otra vez este mismo revisor. Entrega cuando diga `APROBADO` y REPORTE.md no tenga errores.\n")
         cap.release(); print(f"✓ ronda de corrección: 1 revisor en proyectos/{nombre}/revision/revisores/04-correccion.md (hoja de los bloques: {hb})"); return
     ev = {"inicio_y_final": hoja("inicio_y_final.jpg", [.05, .3, .8, dur - 1.2, dur - .6, dur - .1], 6),
@@ -533,19 +549,29 @@ def revisores(nombre, rangos=None):
              "hojas": os.path.join(R, "revision_final"), "palabras": os.path.join(P, "voz", "palabras.txt"), "crudo": os.path.join(P, "crudo.txt"), "metodo": os.path.join(P, "metodo.json"),
              "guia": os.path.join(RAIZ, "guia", "GUIA.md"), "escaleta": os.path.join(P, "ESCALETA.md"),
              "tomas_catalogo": os.path.join(P, "tomas", "CATALOGO.md") if os.path.exists(os.path.join(P, "tomas", "CATALOGO.md")) else ""}
-    from roles import ROLES, FORMATO
+    from roles import ROLES, FORMATO, OIDO
+    piso = piso_usuario()
     claves = {"ev_" + k: v for k, v in ev.items()}
     claves.update(rutas)
+    for viejo in ("02-cortes-y-audio.md", "03-texto-ritmo-y-contenido.md"):   # de cuando eran 3 revisores: que no se lancen por error
+        if os.path.exists(os.path.join(D, viejo)): os.remove(os.path.join(D, viejo))
     for k, (rol, archivos, lista) in ROLES.items():
         a = "\n".join(f"- `{claves[x]}`" for x in archivos if claves.get(x) and os.path.exists(claves[x]))
+        propio = ("\n\n## Piso de calidad de esta persona\nEs lo que ya corrigió más de una vez. Compruébalo punto por punto, es lo primero. Los puntos que son de oído "
+                  "(palabras cortadas, frases a medias, silencios) no te tocan.\n\n" + piso) if piso else ""
         open(os.path.join(D, k + ".md"), "w").write(f"# {rol}\n\nEres el **{rol}** de un video que Claude acaba de editar con el Editor Sinergéticos. Trabajas solo y de forma independiente: nadie te dijo qué piensa el editor del video, "
-            f"y tu trabajo es encontrar lo que se le escapó.\n\n## Evidencia (lee TODO esto; las imágenes ábrelas y míralas de verdad)\n{a}\n\n## Qué revisas\n" + "\n".join(f"{i + 1}. {x}" for i, x in enumerate(lista)) + FORMATO + "\n")
-    open(os.path.join(D, "00-COMO-USARLOS.md"), "w").write("# Cómo usar los 3 revisores\n\n1. Lanza **cada archivo `01`, `02` y `03` como un subagente independiente** (herramienta Agent: «general-purpose»), todos al mismo tiempo, con este prompt: "
-        "`Lee y sigue TODAS las instrucciones de <ruta del archivo>.` No les cuentes lo que opinas del video ni qué arreglaste: su valor es que miren sin sesgo. Si no puedes lanzar subagentes, haz tú cada revisión en una pasada separada, en este orden, "
-        "como si fueras otra persona y sin mirar tus notas.\n2. Junta los 3 veredictos. Cada hallazgo es un error hasta que lo desmientas con evidencia (mira el cuadro o escucha el momento exacto).\n"
-        "3. Arregla (cambia escenas.json / metodo.json / config/kit.json; si cambiaste tramos, `editar.py cortar`) y corre **`editar.py arreglar <nombre> <segundos con error>`**: rehace y revisa SOLO esos bloques de 2 s y después el video completo en segundos. **No** vuelvas a correr `terminar` ni a lanzar los 3: en las correcciones va un solo revisor (te lo prepara `arreglar`).\n"
-        "4. Entrega SOLO cuando los 3 digan `APROBADO` y `REPORTE.md` no tenga errores. A la persona dile qué corrigieron los revisores y qué no se pudo verificar.\n")
-    print(f"✓ evidencia en proyectos/{nombre}/revision/evidencia/ y 3 revisores en proyectos/{nombre}/revision/revisores/ (lee 00-COMO-USARLOS.md)")
+            f"y tu trabajo es encontrar lo que se le escapó.\n\n## Evidencia (lee TODO esto; las imágenes ábrelas y míralas de verdad)\n{a}\n\n## Qué revisas\n" + "\n".join(f"{i + 1}. {x}" for i, x in enumerate(lista)) + propio + FORMATO + "\n")
+    open(os.path.join(D, "02-oido.md"), "w").write(OIDO.format(reporte=rutas["reporte"], video=fin, nombre=nombre, uniones=", ".join(f"{c:.1f}" for c in cortes) or "(no hay uniones: es una sola toma)",
+        piso=(" Además, esta persona ya corrigió esto más de una vez; comprueba lo que sea de oído: " + " ".join(piso.split())) if piso else ""))
+    open(os.path.join(D, "00-COMO-USARLOS.md"), "w").write("# Cómo se revisa este video: un revisor por sentido\n\n"
+        "1. **Imagen.** Lanza `01-imagen.md` como **un** subagente independiente (herramienta Agent) con este prompt: `Lee y sigue TODAS las instrucciones de <ruta del archivo>.` No le cuentes lo que opinas del video ni qué arreglaste: su valor es que mire sin sesgo. "
+        "Si tu instalación ya tiene un agente que critica videos, dale esta carpeta para que use esta evidencia: es el mismo revisor, no uno más. Si no puedes lanzar subagentes, haz tú la revisión en una pasada separada, como si fueras otra persona y sin mirar tus notas.\n"
+        "2. **Oído.** `02-oido.md` es el encargo para un modelo que escucha el video (un subagente de Claude no oye). Si no tienes uno, vale la sección «Audio final» de REPORTE.md.\n"
+        "3. **Archivo.** Ya lo midió el paso «Archivo de entrega» de REPORTE.md: no se repite.\n"
+        "4. Junta los hallazgos en una sola lista. Cada uno es un error hasta que lo desmientas con evidencia (mira el cuadro o comprueba el momento exacto).\n"
+        "5. Arregla (cambia escenas.json / metodo.json / config/kit.json; si cambiaste tramos, `editar.py cortar`) y corre **`editar.py arreglar <nombre> <segundos con error>`**: rehace y revisa SOLO esos bloques de 2 s y después el video completo en segundos. **No** vuelvas a correr `terminar`: en las correcciones va un solo revisor (te lo prepara `arreglar`).\n"
+        "6. Entrega SOLO cuando el revisor de imagen diga `APROBADO`, el oído no tenga hallazgos confirmados y `REPORTE.md` no tenga errores. A la persona dile qué se corrigió y qué no se pudo verificar.\n")
+    print(f"✓ evidencia en proyectos/{nombre}/revision/evidencia/ · revisor de imagen y encargo de oído en proyectos/{nombre}/revision/revisores/ (lee 00-COMO-USARLOS.md)")
 
 
 def huella_codigo():

@@ -1,8 +1,8 @@
 # Estilos: cómo se decide el aspecto de un video
 
-> Para Claude. Léela antes de proponer el plan. Aquí está todo lo que antes eran «61 formatos», con cada cosa en un solo lugar.
+> Para Claude. **Es referencia, no el punto de partida.** El look de cada video se decide para lo que dice ese video (`GUIA.md` › «Cómo se decide el look»). Abre esta guía cuando la persona pida uno de los seis aspectos, ya tenga uno guardado en `config/kit.json`, quiera verlos (`editar.py estilos`) o elija esa dirección entre las opciones. Aquí está todo lo que antes eran «61 formatos», con cada cosa en un solo lugar. Si la persona tiene una bitácora de gusto, lo que ahí aprobó gana sobre las recomendaciones de estilo de esta guía.
 
-Un video se decide con **tres preguntas, en este orden**. Cada una tiene pocas respuestas y ninguna se pisa con otra:
+Cuando se va por un aspecto del editor, el video se decide con **tres preguntas, en este orden**. Cada una tiene pocas respuestas y ninguna se pisa con otra:
 
 1. **¿Qué material hay?** → el tipo de video.
 2. **¿Cómo se quiere sentir?** → el aspecto (uno de 6).
@@ -56,7 +56,7 @@ Cada columna es un aspecto. Fila de arriba: el texto sobre fondo oscuro, que es 
 
 - **Si la persona nombró un aspecto, ese**, sin enseñarle la hoja. Si cae en su columna «No lo uses si», úsalo igual y dile el riesgo en una línea, una sola vez; ella decide. Si pidió un «Editor N», tradúcelo con la tabla del final y trátalo igual.
 - **Si ya tiene uno guardado** en `config/kit.json`, ese, sin preguntar. Excepción: si el tema de este video cae en «No lo uses si» de su aspecto, propón cambiarlo **solo en este video** (en `escenas.json`; el kit no se toca).
-- **Si es su primer video** (no hay `estilo` en el kit): elige tú uno con las dos tablas, corre `editar.py estilos <nombre>` y enséñale la hoja `proyectos/<nombre>/salida/estilos.jpg`: el mismo cuadro de su video en los seis aspectos, cada uno con su nombre. Ábrela con la herramienta de imágenes y dile: «Yo usaría el Editorial porque… ¿Cuál te gusta más?».
+- **Si es su primer video y quiere ver los aspectos del editor** (no hay `estilo` en el kit): recomienda uno con las dos tablas, corre `editar.py estilos <nombre>` y enséñale la hoja `proyectos/<nombre>/salida/estilos.jpg`: el mismo cuadro de su video en los seis aspectos, cada uno con su nombre. Ábrela con la herramienta de imágenes y dile: «Yo usaría el Editorial porque… ¿Cuál te gusta más?».
 - **Nunca le leas la lista de seis** ni le pidas elegir por descripción: elige viendo su propio video.
 - **Un solo aspecto por video**; no se mezclan.
 - Lo que elija en su primer video guárdalo en `config/kit.json` (`"estilo"` y, si tiene, `"acento"`) para que los siguientes salgan igual. Un cambio para un solo video no toca el kit, salvo que diga que ese es su estilo nuevo.

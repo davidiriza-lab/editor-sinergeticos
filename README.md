@@ -53,10 +53,10 @@ Cámbiale la palabra del final a "QUIERO" y corrige el segundo 12
 Lo que pasa después:
 
 1. Transcribe el video y marca las tomas repetidas, las voces que no son tuyas y los ruidos.
-2. Te enseña el **plan**: qué partes usa, qué aspecto propone, qué texto y qué animación va en cada momento, y qué podría salir mal. No edita nada hasta que dices que sí.
+2. Te enseña el **plan** y opciones de cómo puede verse, para que elijas viendo: qué partes usa, qué texto y qué animación va en cada momento, y qué podría salir mal. No arma nada hasta que dices que sí.
 3. Corta sin comerse palabras, pasa el HDR de iPhone a color normal y aplica un filtro de piel muy sutil.
 4. Arma el texto y las animaciones amarrados a cada palabra, fuera de tu cara y dentro de la zona segura de Instagram.
-5. Arma el video, mezcla el audio y lo **revisa**: 7 revisiones automáticas y 3 revisores independientes que lo miran sin saber qué se corrigió.
+5. Arma el video, mezcla el audio y lo **revisa**: medidas automáticas y un revisor por sentido (uno que lo mira sin saber qué se corrigió y, si tienes un modelo que escuche video, uno que lo oye).
 6. Las correcciones rehacen solo los 2 segundos afectados, no el video completo.
 7. Te deja `Video editado - <tu video>.mp4` junto al original (1080 × 1920).
 
